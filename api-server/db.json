@@ -1,0 +1,38 @@
+{
+  "siteConfig": {
+    "announcement": "Welcome to Focus Flow v1.0!",
+    "maintenanceMode": false,
+    "globalTheme": "default",
+    "isDark": true
+  },
+  "users": [
+    {
+      "id": 1796653157800,
+      "name": "User",
+      "email": "xylarsun@gmail.com",
+      "createdAt": "2026-12-07T14:19:17.800Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 1796727162189,
+      "text": "pangit ka",
+      "completed": true,
+      "active": false,
+      "createdAt": "2026-12-08T10:52:42.189Z"
+    }
+  ],
+  "logs": [
+    {
+      "id": 1796727199840,
+      "date": "2026-12-08",
+      "timestamp": "2026-12-08T10:53:19.840Z",
+      "duration": 0,
+      "durationHours": 0,
+      "taskId": 1796727162189,
+      "taskText": "pangit ka",
+      "completed": true,
+      "taskCompleted": true
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+/* ==========================================================================
+   Right inspector — context-sensitive properties panel
+   ========================================================================== */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  border-left: 1px solid var(--line);
+  overflow: hidden;
+  z-index: 50;
+}
+
+.inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.inspector-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.inspector-kicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.inspector-kicker .icon { width: 11px; height: 11px; color: var(--violet-bright); }
+.inspector-title strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px 24px;
+}
+
+.insp-section { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.insp-section:last-of-type { border-bottom: 0; }
+.insp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.insp-section-head h3 {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.insp-field { display: block; margin-bottom: 10px; }
+.insp-field:last-child { margin-bottom: 0; }
+.insp-field-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.insp-field-top output {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--violet-bright);
+  font-variant-numeric: tabular-nums;
+}
+.insp-field--tight .insp-field-top { margin-bottom: 4px; }
+
+.insp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.color-field { display: flex; align-items: center; gap: 7px; }
+.color-field input[type="color"] {
+  width: 34px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  cursor: pointer;
+}
+.color-field input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-field input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.color-field span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+.insp-textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 58px;
+  outline: none;
+}
+.insp-textarea:focus { border-color: rgba(167, 139, 250, 0.55); background: var(--bg-3); }
+
+.insp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.insp-note .icon { width: 11px; height: 11px; flex: none; margin-top: 1px; color: var(--violet-bright); }
+.insp-note--foot { margin-top: 10px; justify-content: center; color: #6b7385; }
+
+.insp-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding-top: 14px;
+}
+.insp-actions .btn { width: 100%; }
+
+.inspector-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 30px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.inspector-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--violet-bright);
+}
+.inspector-empty-icon .icon { width: 20px; height: 20px; }
+.inspector-empty strong { font-size: 12.5px; color: var(--text-dim); }
+.inspector-empty p { font-size: 11px; line-height: 1.6; max-width: 210px; }

@@ -1,0 +1,148 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: '20.x'
+
+jobs:
+  # Frontend Apps Build & Test
+  build-frontend:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [focus-flow, focus-admin, focus-landing]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./${{ matrix.app }}
+        run: npm ci
+
+      - name: Run linting
+        working-directory: ./${{ matrix.app }}
+        run: npm run lint --if-present
+
+      - name: Build application
+        working-directory: ./${{ matrix.app }}
+        run: npm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-dist
+          path: ${{ matrix.app }}/dist/
+          retention-days: 7
+
+  # API Server Test
+  test-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: api-server/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./api-server
+        run: npm ci
+
+      - name: Start API server
+        working-directory: ./api-server
+        run: npm start &
+        env:
+          PORT: 3001
+
+      - name: Wait for server
+        run: sleep 5 && curl -f http://localhost:3001/api/health
+
+      - name: Test API endpoints
+        run: |
+          curl -f http://localhost:3001/api/config
+          curl -f http://localhost:3001/api/users
+          curl -f http://localhost:3001/api/tasks
+          curl -f http://localhost:3001/api/logs
+
+  # Deploy to Vercel (Frontend)
+  deploy-frontend:
+    needs: build-frontend
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+
+      - name: Deploy focus-flow to Vercel
+        uses: amondnet/vercel-action@v25
+        if: github.repository == 'your-username/focus-flow'
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_FLOW }}
+          working-directory: ./artifacts/focus-flow-dist
+
+      - name: Deploy focus-admin to Vercel
+        uses: amondnet/vercel-action@v25
+        if: github.repository == 'your-username/focus-flow'
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+          working-directory: ./artifacts/focus-admin-dist
+
+      - name: Deploy focus-landing to Vercel
+        uses: amondnet/vercel-action@v25
+        if: github.repository == 'your-username/focus-flow'
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_LANDING }}
+          working-directory: ./artifacts/focus-landing-dist
+
+  # Deploy API to Supabase Edge Functions
+  deploy-api:
+    needs: test-api
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy Edge Functions
+        run: |
+          supabase functions deploy api --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Set Edge Function secrets
+        run: |
+          supabase secrets set --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} \
+            CORS_ORIGIN="${{ secrets.FRONTEND_URL }}"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

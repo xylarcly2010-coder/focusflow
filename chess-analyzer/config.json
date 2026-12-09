@@ -1,0 +1,27 @@
+{
+  "board_region": {
+    "top": 100,
+    "left": 100,
+    "width": 640,
+    "height": 640
+  },
+  "stockfish_path": "stockfish.exe",
+  "engine_depth": 15,
+  "multipv": 3,
+  "orientation": "white_bottom",
+  "paused": false,
+  "show_evaluation_bar": true,
+  "show_arrows": true,
+  "arrow_colors": {
+    "best": [0, 255, 0, 255],
+    "second": [0, 100, 255, 180],
+    "third": [255, 200, 0, 180]
+  },
+  "calibrated": false,
+  "hotkeys": {
+    "pause_resume": "F8",
+    "flip_board": "F9",
+    "recalibrate": "F10",
+    "quit": "Escape"
+  }
+}

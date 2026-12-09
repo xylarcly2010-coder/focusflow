@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Leaflet custom styles */
+.leaflet-container {
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+}
+
+/* Custom marker styles */
+.origin-pin svg,
+.destination-pin svg {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.origin-pin {
+  color: #16a34a; /* green-600 */
+}
+
+.destination-pin {
+  color: #dc2626; /* red-600 */
+}
+
+.landmark-pin {
+  color: #2563eb; /* blue-600 */
+  transition: all 0.2s ease;
+}
+
+.landmark-pin:hover {
+  transform: scale(1.1);
+}
+
+.landmark-pin.selected-origin {
+  color: #16a34a;
+}
+
+.landmark-pin.selected-dest {
+  color: #dc2626;
+}
+
+.landmark-pin svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.2));
+}
+
+/* Leaflet tooltip customization */
+.leaflet-tooltip {
+  background: rgba(0, 0, 0, 0.8);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.leaflet-tooltip::before {
+  border-top-color: rgba(0, 0, 0, 0.8);
+}
+
+/* Custom scrollbar for suggestions */
+.max-h-60::-webkit-scrollbar {
+  width: 6px;
+}
+
+.max-h-60::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.max-h-60::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 3px;
+}
+
+.max-h-60::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
+/* Dark mode scrollbar */
+.dark .max-h-60::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+
+.dark .max-h-60::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
+/* Focus visible styles for accessibility */
+*:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* Polyline animation */
+@keyframes dash {
+  to { stroke-dashoffset: -30; }
+}
+
+.leaflet-interactive {
+  animation: dash 1s linear infinite;
+}
+
+/* Print styles */
+@media print {
+  .leaflet-control-zoom,
+  .leaflet-control-attribution,
+  button,
+  input {
+    display: none !important;
+  }
+  
+  .leaflet-container {
+    border: 1px solid #ccc;
+  }
+}
