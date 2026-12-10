@@ -65,12 +65,22 @@ serve(async (req) => {
   }
 
   const url = new URL(req.url)
-  const path = url.pathname.replace('/functions/v1/api', '') || '/'
+  // Supabase Edge Functions receive the path WITHOUT the /functions/v1/<name>
+  // prefix, e.g. /api/health, /health, or / . Handle both cases.
+  let path = url.pathname
+  for (const prefix of ['/functions/v1/api', '/functions/v1/API']) {
+    if (path.startsWith(prefix)) path = path.slice(prefix.length)
+  }
+  if (!path) path = '/'
+  // Normalize: /health -> /api/health, /config -> /api/config, etc.
+  if (!path.startsWith('/api/') && path !== '/api' && path !== '/') {
+    path = '/api' + path
+  }
   const method = req.method
 
   try {
     // Health check
-    if (path === '/api/health' && method === 'GET') {
+    if ((path === '/api/health' || path === '/' || path === '/api') && method === 'GET') {
       return new Response(
         JSON.stringify({ status: 'ok', timestamp: Date.now() }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -117,10 +127,10 @@ serve(async (req) => {
     }
 
     // User by ID
-    if (path.match(/^\/api\/users\/\d+$/)) {
+    if (path.match(/^\/api\/users\/[^/]+$/)) {
       if (method === 'DELETE') {
-        const id = parseInt(path.split('/').pop()!)
-        users = users.filter(u => u.id !== id)
+        const id = path.split('/').pop()!
+        users = users.filter(u => String(u.id) !== id)
         await saveData()
         return new Response(
           JSON.stringify({ success: true }),
@@ -150,9 +160,9 @@ serve(async (req) => {
     }
 
     // Task by ID
-    if (path.match(/^\/api\/tasks\/\d+$/)) {
-      const id = parseInt(path.split('/').pop()!)
-      const idx = tasks.findIndex(t => t.id === id)
+    if (path.match(/^\/api\/tasks\/[^/]+$/)) {
+      const id = path.split('/').pop()!
+      const idx = tasks.findIndex(t => String(t.id) === id)
       
       if (method === 'PUT') {
         if (idx !== -1) {
@@ -170,7 +180,7 @@ serve(async (req) => {
         )
       }
       if (method === 'DELETE') {
-        tasks = tasks.filter(t => t.id !== id)
+        tasks = tasks.filter(t => String(t.id) !== id)
         await saveData()
         return new Response(
           JSON.stringify({ success: true }),

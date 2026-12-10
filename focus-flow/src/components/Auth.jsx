@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Mail, Lock, User, ShieldCheck, AlertTriangle, Palette, BookOpen, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react'
 
-const API_BASE = 'http://localhost:3001/api'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 // Theme definition with color gradients
 const themesList = [
