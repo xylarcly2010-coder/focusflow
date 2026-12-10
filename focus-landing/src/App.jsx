@@ -78,8 +78,11 @@ export default function LandingPage() {
   }, [])
 
   const scrollToApp = () => {
-    // Redirect to main app (VITE_APP_URL in production, localhost in dev)
-    window.location.href = import.meta.env.VITE_APP_URL || 'http://localhost:5173'
+    // Redirect to main app (use VITE_APP_URL if defined, otherwise check if running locally vs in production)
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    const defaultProdUrl = 'https://focusflow-68ic2.vercel.app'
+    const targetUrl = import.meta.env.VITE_APP_URL || (isLocal ? 'http://localhost:5173' : defaultProdUrl)
+    window.location.href = targetUrl
   }
 
   const handleCTAClick = (e) => {
