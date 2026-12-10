@@ -20,6 +20,14 @@
     }
   ],
   "env": {
-    "VITE_API_URL": "https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api"
-  }
+    "VITE_API_URL": "https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api",
+    "VITE_APP_URL": "https://focus-flow-app.vercel.app"
+  },
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "https://focus-flow-app.vercel.app",
+      "permanent": false
+    }
+  ]
 }

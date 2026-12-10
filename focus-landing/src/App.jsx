@@ -78,8 +78,8 @@ export default function LandingPage() {
   }, [])
 
   const scrollToApp = () => {
-    // Redirect to main app
-    window.location.href = 'http://localhost:5173'
+    // Redirect to main app (VITE_APP_URL in production, localhost in dev)
+    window.location.href = import.meta.env.VITE_APP_URL || 'http://localhost:5173'
   }
 
   const handleCTAClick = (e) => {
