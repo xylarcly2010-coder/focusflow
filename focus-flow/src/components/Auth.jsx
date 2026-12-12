@@ -198,8 +198,9 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
 
   const accentColor = mode === 'login' ? 'indigo-500' : 'rose-500'
 
+  const containerClass = `fixed inset-0 z-[60] flex items-center justify-center bg-theme-${selectedTheme} px-4 overflow-y-auto py-8`;
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-theme-default px-4 overflow-y-auto py-8">
+    <div className={containerClass}>
       <div className="relative w-full max-w-md">
 
         {/* Themes Selector Section Above Form */}
