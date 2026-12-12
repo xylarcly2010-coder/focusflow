@@ -81,6 +81,8 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedTheme, setSelectedTheme] = useState(() => localStorage.getItem('theme') || 'default')
   const [dailyVerse, setDailyVerse] = useState(getTodaysVerse)
+  const [showSuccessToast, setShowSuccessToast] = useState(false)
+  const [toastMessage, setToastMessage] = useState('')
 
   // Sync theme
   useEffect(() => {
@@ -161,7 +163,16 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, createdAt: newUser.createdAt }
         localStorage.setItem('focus_user', JSON.stringify(sessionUser))
         setIsLoading(false)
-        onAuth(sessionUser)
+        
+        // Show success toast before redirecting
+        setToastMessage(`Welcome, ${newUser.name}! Your account has been created successfully.`)
+        setShowSuccessToast(true)
+        
+        // Delay auth redirect to let toast animate
+        setTimeout(() => {
+          onAuth(sessionUser)
+          setShowSuccessToast(false)
+        }, 2500)
       } else {
         const account = accounts.find((a) => a.email === email)
 
@@ -398,6 +409,32 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
       {/* Animated background elements */}
       <div className="absolute top-0 left-1/4 w-64 h-64 bg-purple-500/20 rounded-full blur-[100px] -translate-y-1/2 animate-pulse" />
       <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-pink-500/20 rounded-full blur-[100px] translate-y-1/2 animate-pulse" style={{ animationDelay: '2s' }} />
+
+      {/* Success Toast Notification */}
+      {showSuccessToast && (
+        <div className="fixed top-6 right-6 z-[100] animate-slide-in-right animate-fade-in">
+          <div className="flex items-center gap-3 px-6 py-4 rounded-xl bg-green-500/20 border border-green-500/40 backdrop-blur-lg shadow-2xl min-w-[320px] max-w-md">
+            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-green-500/30 flex items-center justify-center ring-2 ring-green-500/50 ring-offset-2 ring-offset-slate-900 animate-bounce-in">
+              <ShieldCheck size={20} className="text-green-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-semibold text-sm">Account Created!</p>
+              <p className="text-white/80 text-sm mt-0.5 truncate">{toastMessage}</p>
+            </div>
+            <div className="w-px h-8 bg-green-500/30 mx-2" />
+            <div className="flex-shrink-0">
+              <div className="flex items-center gap-1 text-green-400 text-xs font-medium">
+                <span className="animate-pulse">✓</span>
+                <span>Registered</span>
+              </div>
+            </div>
+          </div>
+          {/* Progress bar animation */}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-green-500/50 rounded-b-xl overflow-hidden mt-2">
+            <div className="h-full bg-green-400 animate-toast-progress" style={{ animationDuration: '2.5s' }} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
