@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Mail, Lock, User, ShieldCheck, AlertTriangle, Palette, BookOpen, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+const API_BASE = import.meta.env.VITE_API_URL || 'https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api';
 
 // Theme definition with color gradients
 const themesList = [
@@ -262,14 +262,15 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
               <button
                 key={t.id}
                 onClick={() => handleThemeSelect(t.id)}
-                className={`w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
+                className={`relative w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
                   selectedTheme === t.id ? `ring-2 ring-offset-2 ring-offset-slate-900 ${t.ring} scale-110` : 'opacity-70 hover:opacity-100'
                 }`}
                 aria-label={`Select ${t.name} theme`}
                 style={{ cursor: 'pointer', touchAction: 'manipulation' }}
               >
+                <span className="absolute inset-3 cursor-pointer" aria-hidden="true" />
                 {selectedTheme === t.id && (
-                  <span className="w-2 h-2 rounded-full bg-white shadow-sm" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-white shadow-sm" />
                 )}
               </button>
             ))}
