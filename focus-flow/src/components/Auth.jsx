@@ -167,7 +167,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         await fetch(`${API_BASE}/users`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: newUser.name, email: newUser.email }),
+          body: JSON.stringify({ name: newUser.name, email: newUser.email, password }),
         }).catch(() => {})
 
         const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, createdAt: newUser.createdAt }
@@ -209,12 +209,18 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           return
         }
 
-        // For Supabase users, we don't have password stored there
-        // Fall back to localStorage password check
+        // Validate password: Supabase password_hash first, then localStorage
         const localAccounts = loadAccounts()
         const localAccount = localAccounts.find((a) => a.email === email)
         
-        if (localAccount && localAccount.password !== password) {
+        // If account came from Supabase, check its password_hash
+        if (account.password_hash !== undefined && account.password_hash !== null) {
+          if (account.password_hash !== password) {
+            setError('Incorrect password. Please try again.')
+            setIsLoading(false)
+            return
+          }
+        } else if (localAccount && localAccount.password !== password) {
           setError('Incorrect password. Please try again.')
           setIsLoading(false)
           return
@@ -224,7 +230,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           id: account.id, 
           name: account.name, 
           email: account.email, 
-          createdAt: account.createdAt 
+          createdAt: account.createdAt || account.created_at 
         }
         localStorage.setItem('focus_user', JSON.stringify(sessionUser))
         setIsLoading(false)

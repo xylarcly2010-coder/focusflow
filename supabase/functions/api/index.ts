@@ -1,78 +1,34 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// CORS headers
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 }
 
-// Supabase client for database operations
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!
 const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const supabase = createClient(supabaseUrl, supabaseKey)
 
-// In-memory store for development (replace with Supabase tables in production)
-let siteConfig = {
-  announcement: 'Welcome to Focus Flow v1.0!',
-  maintenanceMode: false,
-  globalTheme: 'default',
-  isDark: true
+function json(data: any, status = 200) {
+  return new Response(JSON.stringify(data), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status,
+  })
 }
 
-let users: any[] = []
-let tasks: any[] = []
-let logs: any[] = []
-
-// Initialize with default data
-async function initializeData() {
-  try {
-    // Try to load from Supabase tables
-    const { data: configData } = await supabase.from('site_config').select('*').single()
-    if (configData) siteConfig = configData
-
-    const { data: usersData } = await supabase.from('users').select('*')
-    if (usersData) users = usersData
-
-    const { data: tasksData } = await supabase.from('tasks').select('*')
-    if (tasksData) tasks = tasksData
-
-    const { data: logsData } = await supabase.from('logs').select('*')
-    if (logsData) logs = logsData
-  } catch (error) {
-    console.log('Using in-memory store (tables may not exist yet)')
-  }
-}
-
-// Helper to save data to Supabase
-async function saveData() {
-  try {
-    await supabase.from('site_config').upsert(siteConfig)
-    await supabase.from('users').upsert(users)
-    await supabase.from('tasks').upsert(tasks)
-    await supabase.from('logs').upsert(logs)
-  } catch (error) {
-    console.error('Error saving to Supabase:', error)
-  }
-}
-
-// Main handler
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
 
   const url = new URL(req.url)
-  // Supabase Edge Functions receive the path WITHOUT the /functions/v1/<name>
-  // prefix, e.g. /api/health, /health, or / . Handle both cases.
   let path = url.pathname
   for (const prefix of ['/functions/v1/api', '/functions/v1/API']) {
     if (path.startsWith(prefix)) path = path.slice(prefix.length)
   }
   if (!path) path = '/'
-  // Normalize: /health -> /api/health, /config -> /api/config, etc.
   if (!path.startsWith('/api/') && path !== '/api' && path !== '/') {
     path = '/api' + path
   }
@@ -81,28 +37,25 @@ serve(async (req) => {
   try {
     // Health check
     if ((path === '/api/health' || path === '/' || path === '/api') && method === 'GET') {
-      return new Response(
-        JSON.stringify({ status: 'ok', timestamp: Date.now() }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      return json({ status: 'ok', timestamp: Date.now() })
     }
 
     // Site Config
     if (path === '/api/config') {
       if (method === 'GET') {
-        return new Response(
-          JSON.stringify(siteConfig),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { data } = await supabase.from('site_config').select('*').order('updated_at', { ascending: false }).limit(1).single()
+        return json(data || { announcement: 'Welcome to Focus Flow v1.0!', maintenanceMode: false, globalTheme: 'default', isDark: true })
       }
       if (method === 'PUT') {
         const body = await req.json()
-        siteConfig = { ...siteConfig, ...body }
-        await saveData()
-        return new Response(
-          JSON.stringify({ success: true, config: siteConfig }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { data: existing } = await supabase.from('site_config').select('*').limit(1).single()
+        const merged = { ...existing, ...body }
+        delete merged.id
+        delete merged.created_at
+        delete merged.updated_at
+        const { data, error } = await supabase.from('site_config').update(merged).eq('id', existing.id).select().single()
+        if (error) return json({ error: error.message }, 500)
+        return json({ success: true, config: data })
       }
     }
 
@@ -110,141 +63,105 @@ serve(async (req) => {
     if (path === '/api/users') {
       if (method === 'GET') {
         const email = url.searchParams.get('email')
-        let filtered = users
-        if (email) {
-          filtered = users.filter(u => u.email?.toLowerCase() === email.toLowerCase())
-        }
-        return new Response(
-          JSON.stringify(filtered),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        let query = supabase.from('users').select('*')
+        if (email) query = query.ilike('email', email)
+        const { data, error } = await query
+        if (error) return json({ error: error.message }, 500)
+        return json(data || [])
       }
       if (method === 'POST') {
         const body = await req.json()
-        const user = { id: Date.now(), ...body, createdAt: new Date().toISOString() }
-        users.push(user)
-        await saveData()
-        return new Response(
-          JSON.stringify(user),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 201 }
-        )
+        const { name, email, password } = body
+        if (!email) return json({ error: 'Email required' }, 400)
+        const { data: existing } = await supabase.from('users').select('*').ilike('email', email).maybeSingle()
+        if (existing) return json(existing, 200)
+        // Generate numeric ID using timestamp (matches BIGINT PK)
+        const id = Date.now()
+        const { data, error } = await supabase.from('users').insert({
+          id,
+          name: name || '',
+          email: email.toLowerCase(),
+          password_hash: password || '',
+        }).select().single()
+        if (error) return json({ error: error.message }, 500)
+        return json({ ...data, createdAt: data.created_at }, 201)
       }
     }
 
     // User by ID
     if (path.match(/^\/api\/users\/[^/]+$/)) {
+      const id = path.split('/').pop()!
       if (method === 'DELETE') {
-        const id = path.split('/').pop()!
-        users = users.filter(u => String(u.id) !== id)
-        await saveData()
-        return new Response(
-          JSON.stringify({ success: true }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { error } = await supabase.from('users').delete().eq('id', id)
+        if (error) return json({ error: error.message }, 500)
+        return json({ success: true })
       }
     }
 
     // Tasks
     if (path === '/api/tasks') {
       if (method === 'GET') {
-        return new Response(
-          JSON.stringify(tasks),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { data, error } = await supabase.from('tasks').select('*')
+        if (error) return json({ error: error.message }, 500)
+        return json(data || [])
       }
       if (method === 'POST') {
         const body = await req.json()
-        const task = { id: Date.now(), ...body, createdAt: new Date().toISOString() }
-        tasks.push(task)
-        await saveData()
-        return new Response(
-          JSON.stringify(task),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 201 }
-        )
+        const id = Date.now()
+        const { data, error } = await supabase.from('tasks').insert({ id, ...body }).select().single()
+        if (error) return json({ error: error.message }, 500)
+        return json(data, 201)
       }
     }
 
     // Task by ID
     if (path.match(/^\/api\/tasks\/[^/]+$/)) {
       const id = path.split('/').pop()!
-      const idx = tasks.findIndex(t => String(t.id) === id)
-      
       if (method === 'PUT') {
-        if (idx !== -1) {
-          const body = await req.json()
-          tasks[idx] = { ...tasks[idx], ...body }
-          await saveData()
-          return new Response(
-            JSON.stringify(tasks[idx]),
-            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          )
-        }
-        return new Response(
-          JSON.stringify({ error: 'Not found' }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
-        )
+        const body = await req.json()
+        const { data, error } = await supabase.from('tasks').update(body).eq('id', id).select().single()
+        if (error) return json({ error: error.message }, 500)
+        return json(data)
       }
       if (method === 'DELETE') {
-        tasks = tasks.filter(t => String(t.id) !== id)
-        await saveData()
-        return new Response(
-          JSON.stringify({ success: true }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { error } = await supabase.from('tasks').delete().eq('id', id)
+        if (error) return json({ error: error.message }, 500)
+        return json({ success: true })
       }
     }
 
     // Logs
     if (path === '/api/logs') {
       if (method === 'GET') {
-        return new Response(
-          JSON.stringify(logs),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
+        const { data, error } = await supabase.from('logs').select('*')
+        if (error) return json({ error: error.message }, 500)
+        return json(data || [])
       }
       if (method === 'POST') {
         const body = await req.json()
-        const log = { id: Date.now(), ...body, timestamp: new Date().toISOString() }
-        logs.push(log)
-        await saveData()
-        return new Response(
-          JSON.stringify(log),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 201 }
-        )
+        const id = Date.now()
+        const { data, error } = await supabase.from('logs').insert({ id, ...body }).select().single()
+        if (error) return json({ error: error.message }, 500)
+        return json(data, 201)
       }
     }
 
     // Admin endpoints
     if (path === '/api/admin/wipe' && method === 'DELETE') {
-      users = []
-      tasks = []
-      logs = []
-      await saveData()
-      return new Response(
-        JSON.stringify({ success: true, message: 'All user data wiped' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      await supabase.from('logs').delete().neq('id', 0)
+      await supabase.from('tasks').delete().neq('id', 0)
+      await supabase.from('users').delete().neq('id', 0)
+      return json({ success: true, message: 'All user data wiped' })
     }
 
     if (path === '/api/admin/logs' && method === 'DELETE') {
-      logs = []
-      await saveData()
-      return new Response(
-        JSON.stringify({ success: true }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      await supabase.from('logs').delete().neq('id', 0)
+      return json({ success: true })
     }
 
-    // 404
-    return new Response(
-      JSON.stringify({ error: 'Not found' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
-    )
-  } catch (error) {
+    return json({ error: 'Not found' }, 404)
+  } catch (error: any) {
     console.error('API Error:', error)
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-    )
+    return json({ error: error?.message || 'Internal server error' }, 500)
   }
 })
