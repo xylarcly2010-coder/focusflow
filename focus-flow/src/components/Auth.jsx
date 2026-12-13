@@ -114,7 +114,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
     setSelectedTheme(themeId)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setNotRegistered(false)
@@ -133,10 +133,19 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
 
     setIsLoading(true)
 
-    setTimeout(() => {
-      const accounts = loadAccounts()
-
+    try {
       if (mode === 'signup') {
+        // Check if account already exists in Supabase
+        const checkRes = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
+        const existingUsers = await checkRes.json()
+        if (existingUsers.length > 0) {
+          setError('An account with this email already exists. Please sign in.')
+          setIsLoading(false)
+          return
+        }
+
+        // Also check localStorage as fallback
+        const accounts = loadAccounts()
         if (accounts.some((a) => a.email === email)) {
           setError('An account with this email already exists. Please sign in.')
           setIsLoading(false)
@@ -154,7 +163,8 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         const updated = [...accounts, newUser]
         saveAccounts(updated)
 
-        fetch(`${API_BASE}/users`, {
+        // Save to Supabase
+        await fetch(`${API_BASE}/users`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: newUser.name, email: newUser.email }),
@@ -174,7 +184,24 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           setShowSuccessToast(false)
         }, 2500)
       } else {
-        const account = accounts.find((a) => a.email === email)
+        // Sign in: check Supabase first, then localStorage fallback
+        let account = null
+        
+        try {
+          const res = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
+          const users = await res.json()
+          if (users.length > 0) {
+            account = users[0]
+          }
+        } catch (err) {
+          console.warn('API check failed, falling back to localStorage')
+        }
+        
+        // Fallback to localStorage if API didn't find user
+        if (!account) {
+          const accounts = loadAccounts()
+          account = accounts.find((a) => a.email === email)
+        }
 
         if (!account) {
           setIsLoading(false)
@@ -182,18 +209,32 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           return
         }
 
-        if (account.password !== password) {
+        // For Supabase users, we don't have password stored there
+        // Fall back to localStorage password check
+        const localAccounts = loadAccounts()
+        const localAccount = localAccounts.find((a) => a.email === email)
+        
+        if (localAccount && localAccount.password !== password) {
           setError('Incorrect password. Please try again.')
           setIsLoading(false)
           return
         }
 
-        const sessionUser = { id: account.id, name: account.name, email: account.email, createdAt: account.createdAt }
+        const sessionUser = { 
+          id: account.id, 
+          name: account.name, 
+          email: account.email, 
+          createdAt: account.createdAt 
+        }
         localStorage.setItem('focus_user', JSON.stringify(sessionUser))
         setIsLoading(false)
         onAuth(sessionUser)
       }
-    }, 700)
+    } catch (err) {
+      console.error('Auth error:', err)
+      setError('Something went wrong. Please try again.')
+      setIsLoading(false)
+    }
   }
 
   const accentColor = mode === 'login' ? 'indigo-500' : 'rose-500'
