@@ -1,52 +1,29 @@
-import React, { useState, useEffect } from 'react'
-import { Download, X, Share, MoreVertical, Smartphone, Check, Sparkles } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { Download, X, Share, MoreVertical, Check, Sparkles } from 'lucide-react'
+import { getDeferredPrompt, isInstalled, onInstalled, onPromptAvailable, promptInstall } from '../pwa-install'
 
 export default function InstallModal({ isOpen, onClose }) {
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [isStandalone, setIsStandalone] = useState(false)
-  const [deviceType, setDeviceType] = useState('other') // 'ios', 'android', 'other'
+  const [canAutoInstall, setCanAutoInstall] = useState(() => Boolean(getDeferredPrompt()))
+  const [installed, setInstalled] = useState(isInstalled)
+  const [isIos, setIsIos] = useState(false)
 
   useEffect(() => {
-    // Check if already running in standalone mode (PWA installed and opened as app)
-    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-      setIsStandalone(true)
-    }
-
-    // Detect OS
     const ua = navigator.userAgent.toLowerCase()
-    if (/iphone|ipad|ipod/.test(ua)) {
-      setDeviceType('ios')
-    } else if (/android/.test(ua)) {
-      setDeviceType('android')
-    }
+    setIsIos(/iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
-    // Capture install prompt event
-    const handleBeforeInstall = (e) => {
-      e.preventDefault()
-      setDeferredPrompt(e)
-    }
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
-
-    // Listen for appinstalled
-    window.addEventListener('appinstalled', () => {
-      setIsStandalone(true)
-      setDeferredPrompt(null)
-    })
-
+    const unsubscribePrompt = onPromptAvailable(() => setCanAutoInstall(true))
+    const unsubscribeInstalled = onInstalled(() => setInstalled(true))
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      unsubscribePrompt()
+      unsubscribeInstalled()
     }
   }, [])
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt()
-      const { outcome } = await deferredPrompt.userChoice
-      if (outcome === 'accepted') {
-        setIsStandalone(true)
-      }
-      setDeferredPrompt(null)
+    const outcome = await promptInstall()
+    if (outcome === 'accepted') {
+      setInstalled(true)
+      onClose?.()
     }
   }
 
@@ -73,7 +50,7 @@ export default function InstallModal({ isOpen, onClose }) {
           </p>
         </div>
 
-        {isStandalone ? (
+        {installed ? (
           <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 text-center">
             <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-2">
               <Check size={20} />
@@ -83,14 +60,14 @@ export default function InstallModal({ isOpen, onClose }) {
               Focus Flow is running as an app on your device.
             </p>
           </div>
-        ) : deferredPrompt ? (
+        ) : canAutoInstall ? (
           <div className="space-y-4">
             <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white/80 space-y-2">
               <div className="flex items-center gap-2 text-indigo-400 font-semibold">
                 <Sparkles size={16} /> Ready to Install
               </div>
               <p className="text-xs">
-                Click the button below to add Focus Flow directly to your home screen with offline access.
+                One tap installs Focus Flow to your home screen with offline access.
               </p>
             </div>
             <button
@@ -101,56 +78,40 @@ export default function InstallModal({ isOpen, onClose }) {
               <span>Install Now</span>
             </button>
           </div>
+        ) : isIos ? (
+          <div className="space-y-4">
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200/90">
+              Apple does not allow websites to install automatically. Use the two steps below — the app works fully once added.
+            </div>
+            <div className="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white/90">
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">1</div>
+                <p className="text-xs leading-relaxed">
+                  Tap <strong className="text-indigo-300">Share <Share size={14} className="inline mx-1" /></strong> in Safari, then <strong className="text-indigo-300">Add to Home Screen</strong>.
+                </p>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">2</div>
+                <p className="text-xs leading-relaxed">
+                  Tap <strong className="text-indigo-300">Add</strong> — the Focus Flow icon appears on your home screen.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-medium text-white text-sm transition-colors"
+            >
+              Got it
+            </button>
+          </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-white/60 uppercase tracking-wider text-center">
-              Instructions for {deviceType === 'ios' ? 'iPhone / iPad' : deviceType === 'android' ? 'Android' : 'Mobile / Desktop'}
-            </p>
-
-            {deviceType === 'ios' ? (
-              <div className="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white/90">
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">1</div>
-                  <p className="text-xs leading-relaxed">
-                    Tap the <strong className="text-indigo-300">Share button <Share size={14} className="inline mx-1" /></strong> in your Safari browser bar at the bottom.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">2</div>
-                  <p className="text-xs leading-relaxed">
-                    Scroll down and select <strong className="text-indigo-300">Add to Home Screen</strong>.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">3</div>
-                  <p className="text-xs leading-relaxed">
-                    Tap <strong className="text-indigo-300">Add</strong> in the top right corner.
-                  </p>
-                </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-xs text-white/80">
+              <div className="flex items-center gap-2 text-indigo-400 font-semibold mb-1">
+                <MoreVertical size={16} /> This browser can't install apps
               </div>
-            ) : (
-              <div className="space-y-3 bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-white/90">
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">1</div>
-                  <p className="text-xs leading-relaxed">
-                    Tap the <strong className="text-indigo-300">Menu button <MoreVertical size={14} className="inline mx-1" /></strong> in top right corner of Chrome.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">2</div>
-                  <p className="text-xs leading-relaxed">
-                    Tap <strong className="text-indigo-300">Install app</strong> or <strong className="text-indigo-300">Add to Home screen</strong>.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">3</div>
-                  <p className="text-xs leading-relaxed">
-                    Confirm by tapping <strong className="text-indigo-300">Install</strong>.
-                  </p>
-                </div>
-              </div>
-            )}
-
+              Open this site in Chrome or Edge to install it in one tap.
+            </div>
             <button
               onClick={onClose}
               className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-medium text-white text-sm transition-colors"

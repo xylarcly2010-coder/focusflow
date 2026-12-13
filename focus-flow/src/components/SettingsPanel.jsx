@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
-import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Download, Smartphone } from 'lucide-react'
+import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Smartphone } from 'lucide-react'
 import InstallModal from './InstallModal'
+import { getDeferredPrompt, onInstalled, onPromptAvailable, promptInstall } from '../pwa-install'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -27,27 +28,25 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
     'Long Break': 15
   })
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
+  const [canAutoInstall, setCanAutoInstall] = useState(() => Boolean(getDeferredPrompt()))
   const [showInstallModal, setShowInstallModal] = useState(false)
   const isDark = darkMode ?? false
 
   useEffect(() => {
-    const handler = (e) => {
-      e.preventDefault()
-      setDeferredPrompt(e)
+    const unsubscribePrompt = onPromptAvailable(() => setCanAutoInstall(true))
+    const unsubscribeInstalled = onInstalled(() => setCanAutoInstall(false))
+    return () => {
+      unsubscribePrompt()
+      unsubscribeInstalled()
     }
-    window.addEventListener('beforeinstallprompt', handler)
-    return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt()
-      const { outcome } = await deferredPrompt.userChoice
-      setDeferredPrompt(null)
-    } else {
-      setShowInstallModal(true)
+    if (canAutoInstall) {
+      const outcome = await promptInstall()
+      if (outcome !== 'unavailable') return
     }
+    setShowInstallModal(true)
   }
 
   useEffect(() => {

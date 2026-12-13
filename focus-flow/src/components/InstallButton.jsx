@@ -1,52 +1,55 @@
 import React, { useEffect, useState } from 'react'
 import { Download, X } from 'lucide-react'
 import InstallModal from './InstallModal'
+import {
+  getDeferredPrompt,
+  isInstalled,
+  onInstalled,
+  onPromptAvailable,
+  promptInstall,
+} from '../pwa-install'
 
 /**
- * Prominent PWA install button.
- * variant="floating" -> fixed pill shown above the bottom navigation on every view.
- * If the browser exposes the native install prompt it is used, otherwise the
- * InstallModal opens with per-platform instructions (iOS / Android / desktop).
+ * One-tap PWA install button.
+ * - Chrome / Edge / Android: fires the browser's native install prompt (auto install).
+ * - iOS Safari: no install API exists, so a compact helper sheet is shown.
  */
 export default function InstallButton({ variant = 'floating', className = '' }) {
-  const [deferredPrompt, setDeferredPrompt] = useState(null)
-  const [installed, setInstalled] = useState(false)
+  const [canAutoInstall, setCanAutoInstall] = useState(() => Boolean(getDeferredPrompt()))
+  const [installed, setInstalled] = useState(isInstalled)
   const [showModal, setShowModal] = useState(false)
+  const [isIos, setIsIos] = useState(false)
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem('installButtonDismissed') === '1'
   )
 
   useEffect(() => {
-    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-      setInstalled(true)
-    }
+    const ua = navigator.userAgent.toLowerCase()
+    setIsIos(/iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
-    const handleBeforeInstall = (e) => {
-      e.preventDefault()
-      setDeferredPrompt(e)
-    }
-    const handleInstalled = () => {
+    const unsubscribePrompt = onPromptAvailable(() => setCanAutoInstall(true))
+    const unsubscribeInstalled = onInstalled(() => {
       setInstalled(true)
-      setDeferredPrompt(null)
-    }
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
-    window.addEventListener('appinstalled', handleInstalled)
+      setCanAutoInstall(false)
+    })
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
-      window.removeEventListener('appinstalled', handleInstalled)
+      unsubscribePrompt()
+      unsubscribeInstalled()
     }
   }, [])
 
   const handleClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt()
-      const { outcome } = await deferredPrompt.userChoice
-      if (outcome === 'accepted') setInstalled(true)
-      setDeferredPrompt(null)
-    } else {
-      setShowModal(true)
+    if (canAutoInstall) {
+      const outcome = await promptInstall()
+      if (outcome === 'accepted') {
+        setInstalled(true)
+        setCanAutoInstall(false)
+        return
+      }
+      if (outcome === 'dismissed') return
     }
+    // No native prompt available (iOS / unsupported browser).
+    setShowModal(true)
   }
 
   const handleDismiss = () => {
@@ -54,7 +57,10 @@ export default function InstallButton({ variant = 'floating', className = '' }) 
     sessionStorage.setItem('installButtonDismissed', '1')
   }
 
+  // Already installed as an app -> nothing to offer.
   if (installed) return null
+  // No install API and not iOS -> this browser cannot install a PWA at all.
+  if (!canAutoInstall && !isIos) return null
   if (variant === 'floating' && dismissed) return null
 
   const buttonClass =
