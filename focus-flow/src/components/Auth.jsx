@@ -262,12 +262,11 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
               <button
                 key={t.id}
                 onClick={() => handleThemeSelect(t.id)}
-                onTouchStart={(e) => { e.preventDefault(); handleThemeSelect(t.id); }}
-                className={`relative w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
+                className={`w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
                   selectedTheme === t.id ? `ring-2 ring-offset-2 ring-offset-slate-900 ${t.ring} scale-110` : 'opacity-70 hover:opacity-100'
                 }`}
                 aria-label={`Select ${t.name} theme`}
-                style={{ touchAction: 'manipulation' }}
+                style={{ cursor: 'pointer', touchAction: 'manipulation' }}
               >
                 {selectedTheme === t.id && (
                   <span className="w-2 h-2 rounded-full bg-white shadow-sm" />
