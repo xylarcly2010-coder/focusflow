@@ -238,7 +238,13 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
       }
     } catch (err) {
       console.error('Auth error:', err)
-      setError('Something went wrong. Please try again.')
+      if (err instanceof TypeError) {
+        setError('Network connection issue. Please check your connection and try again.')
+      } else if (err.message.includes('NetworkError')) {
+        setError('Network error. Please check your connection and try again.')
+      } else {
+        setError('Something went wrong. Please try again.')
+      }
       setIsLoading(false)
     }
   }
