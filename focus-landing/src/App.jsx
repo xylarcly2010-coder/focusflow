@@ -63,6 +63,7 @@ export default function LandingPage() {
   })
   const [scrolled, setScrolled] = useState(false)
   const [animate, setAnimate] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
@@ -96,12 +97,12 @@ export default function LandingPage() {
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled ? 'bg-white/80 dark:bg-slate-950/80 backdrop-blur-lg shadow-sm' : 'bg-transparent'
       }`}>
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
               <Target size={18} className="text-white" />
             </div>
-            <span className="font-bold text-xl text-slate-800 dark:text-white">FocusFlow</span>
+            <span className="font-bold text-lg sm:text-xl text-slate-800 dark:text-white">FocusFlow</span>
           </div>
           
           <div className="hidden md:flex items-center gap-8">
@@ -109,8 +110,33 @@ export default function LandingPage() {
             <a href="#stats" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Stats</a>
             <a href="#about" className="text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">About</a>
           </div>
+
+          {/* Mobile menu panel */}
+          {mobileMenuOpen && (
+            <div className="md:hidden fixed inset-0 z-50 bg-white dark:bg-slate-950 p-6 flex flex-col">
+              <div className="flex items-center justify-between mb-6">
+                <span className="font-bold text-xl text-slate-800 dark:text-white">FocusFlow</span>
+                <button onClick={() => setMobileMenuOpen(false)} className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+              <nav className="space-y-4 flex-1">
+                <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">Features</a>
+                <a href="#stats" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">Stats</a>
+                <a href="#about" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">About</a>
+              </nav>
+              <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                <button onClick={() => setIsDark(!isDark)} className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium transition-colors">
+                  {isDark ? 'Light Mode' : 'Dark Mode'}
+                </button>
+                <button onClick={() => { setMobileMenuOpen(false); scrollToApp() }} className="flex-1 px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium rounded-lg hover:from-indigo-600 hover:to-purple-700 transition-all shadow-lg shadow-indigo-500/25 text-center">
+                  Start Focusing
+                </button>
+              </div>
+            </div>
+          )}
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4">
             <button 
               onClick={() => setIsDark(!isDark)}
               className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
@@ -120,10 +146,22 @@ export default function LandingPage() {
             </button>
             <button 
               onClick={handleCTAClick}
-              className="hidden sm:block px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-105 flex items-center gap-2"
+              className="px-4 sm:px-6 py-2 sm:py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-105 flex items-center gap-2"
             >
               <span>Start Focusing</span>
-              <ArrowRight size={16} />
+              <ArrowRight size={16} className="hidden sm:block" />
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              ) : (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+              )}
             </button>
           </div>
         </div>

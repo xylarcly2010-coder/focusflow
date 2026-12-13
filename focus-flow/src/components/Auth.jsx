@@ -99,7 +99,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
   }, [onAuth])
 
   const handleSwitch = () => {
-    setMode((prev) => (prev === 'login' ? 'signup' : 'login'))
+    setMode((prev) => prev === 'login' ? 'signup' : 'login')
     setError('')
     setNotRegistered(false)
   }
@@ -386,7 +386,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           {notRegistered && (
             <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 animate-shake">
               <div className="flex items-start gap-3">
-                <AlertTriangle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <AlertTriangle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-red-300 text-sm font-medium">
                     This email isn't registered to the website.
@@ -396,13 +396,22 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
                   </p>
                   <div className="flex gap-2">
                     <button
-                      onClick={handleSwitch}
-                      className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-semibold transition-colors"
+                      onClick={() => {
+                        setMode('signup')
+                        setError('')
+                        setNotRegistered(false)
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-red-500/80 hover:bg-red-500/60 text-white text-xs font-semibold transition-colors"
                     >
                       Sign up now
                     </button>
                     <button
-                      onClick={() => setNotRegistered(false)}
+                      onClick={() => {
+                        setNotRegistered(false)
+                        window.location.href = 'about:blank'
+                        document.title = 'Exited'
+                        document.body.innerHTML = '<div style=\"display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px\"><div><h2 style=\"color:#334155\">You have exited Focus Flow</h2><p style=\"color:#64748b\">Close this tab or go back to continue.</p><button onclick=\"location.reload()\" style=\"margin-top:16px;padding:10px 20px;background:#6366f1;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:600\">Return to Focus Flow</button></div></div>'
+                      }}
                       className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 text-xs font-semibold transition-colors"
                     >
                       Exit

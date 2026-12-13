@@ -16,6 +16,7 @@ export default function UserDropdownMenu({
 }) {
   const dropdownRef = useRef(null)
   const animationRef = useRef(null)
+  const touchStartRef = useRef(0)
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -105,7 +106,7 @@ export default function UserDropdownMenu({
       {/* Dropdown Panel */}
       <div 
         ref={dropdownRef}
-        className="fixed top-16 right-4 z-50 w-[360px] animate-slide-in"
+        className="fixed top-16 right-4 z-50 w-[300px] animate-slide-in"
         role="menu"
         aria-label="Account menu"
       >

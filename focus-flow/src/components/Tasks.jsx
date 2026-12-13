@@ -200,7 +200,7 @@ export default function Tasks() {
 
   if (loading) {
     return (
-      <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-80">
+      <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-4 right-4 md:bottom-20 md:left-auto md:right-4 md:w-80 z-40">
         <div className="glass rounded-2xl p-8 text-center">
           <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
         </div>
@@ -209,7 +209,7 @@ export default function Tasks() {
   }
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-4 md:w-80">
+    <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-4 right-4 md:bottom-20 md:left-auto md:right-4 md:w-80 z-40">
       {activeTask && !activeTask.completed && (
         <div className="glass p-3 mb-3 rounded-xl flex items-center gap-2 animate-fade-in border-accent-500/30">
           <span className="w-2 h-2 rounded-full bg-accent-500 animate-pulse-soft"></span>
@@ -284,9 +284,10 @@ export default function Tasks() {
                         e.stopPropagation()
                         deleteTask(task.id)
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-opacity"
+                      className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center text-red-400/70 hover:text-red-300 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                      aria-label="Delete task"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={18} />
                     </button>
                   </div>
                 )

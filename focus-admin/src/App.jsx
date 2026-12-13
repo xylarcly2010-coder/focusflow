@@ -43,6 +43,7 @@ const Toast = ({ message, type, onClose }) => (
 
 export default function AdminApp() {
   const [activeTab, setActiveTab] = useState('dashboard')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [siteConfig, setSiteConfig] = useState({
     announcement: 'Welcome to Focus Flow v1.0!',
     maintenanceMode: false,
@@ -168,24 +169,38 @@ export default function AdminApp() {
   ]
 
   return (
-    <div className="flex h-screen bg-gray-50 font-sans text-gray-900">
-      {/* Sidebar */}
-      <aside className="w-64 bg-slate-900 text-white flex flex-col">
-        <div className="p-8">
+    <div className="flex min-h-screen bg-gray-50 font-sans text-gray-900">
+      {/* Mobile sidebar backdrop */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+      )}
+
+      {/* Sidebar - responsive drawer */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transform transition-transform duration-300 md:relative md:translate-x-0 ${
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}>
+        <div className="p-6 md:p-8 border-b border-slate-800 md:border-none flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center font-bold">F</div>
             <span className="text-xl font-bold tracking-tight">FocusAdmin</span>
           </div>
+          <button 
+            onClick={() => setSidebarOpen(false)}
+            className="md:hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"
+            aria-label="Close sidebar"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
 
-        <nav className="flex-1 px-4 space-y-2">
+        <nav className="flex-1 px-4 space-y-2 py-4 md:py-0">
           {sidebarItems.map(item => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                activeTab === item.id 
-                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' 
+                activeTab === item.id
+                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -207,7 +222,32 @@ export default function AdminApp() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-8">
+      <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        {/* Mobile header with menu button */}
+        <header className="flex items-center justify-between mb-6 md:mb-8">
+          <button 
+            onClick={() => setSidebarOpen(true)}
+            className="md:hidden p-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+            aria-label="Open menu"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div className="md:ml-4">
+            <h1 className="text-xl md:text-2xl font-bold text-slate-800 capitalize">{activeTab}</h1>
+            <p className="text-slate-500 text-sm">Managing focus-flow.app</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <button className="p-2 text-slate-400 hover:text-slate-600 relative min-h-[44px] min-w-[44px] flex items-center justify-center">
+              <Bell size={20} />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+            </button>
+            <div className="hidden md:block h-8 w-px bg-slate-200 mx-2"></div>
+            <div className="text-right hidden md:block">
+              <p className="text-xs font-bold text-green-500">SYSTEM ONLINE</p>
+              <p className="text-[10px] text-slate-400">v1.2.0-stable</p>
+            </div>
+          </div>
+        </header>
         <header className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-2xl font-bold text-slate-800 capitalize">{activeTab}</h1>

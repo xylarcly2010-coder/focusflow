@@ -109,8 +109,13 @@ serve(async (req) => {
     // Users
     if (path === '/api/users') {
       if (method === 'GET') {
+        const email = url.searchParams.get('email')
+        let filtered = users
+        if (email) {
+          filtered = users.filter(u => u.email?.toLowerCase() === email.toLowerCase())
+        }
         return new Response(
-          JSON.stringify(users),
+          JSON.stringify(filtered),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         )
       }
