@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Home, Calendar, Settings, User, Bell, Wrench, LogOut, Moon, Sun, Palette, Shield, HelpCircle } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Home, Calendar, Settings, User, Bell, Wrench } from 'lucide-react'
 import Timer from './components/Timer'
 import Tasks from './components/Tasks'
 import CalendarView from './components/CalendarView'
@@ -8,6 +8,11 @@ import Auth from './components/Auth'
 import AdminConsole from './components/AdminConsole'
 import UserDropdownMenu from './components/UserDropdownMenu'
 import InstallButton from './components/InstallButton'
+import HelpModal from './components/HelpModal'
+import ReportModal from './components/ReportModal'
+import DisplayModal from './components/DisplayModal'
+import LegalModal from './components/LegalModal'
+import { getSessionUser, readJSON } from './lib/storage'
 import './App.css'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
@@ -15,13 +20,10 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 export default function App() {
   const [view, setView] = useState('focus')
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'default')
-  const [darkMode, setDarkMode] = useState(() => {
-    const stored = localStorage.getItem('darkMode')
-    return stored !== null ? JSON.parse(stored) : true
-  })
+  const [darkMode, setDarkMode] = useState(() => readJSON('darkMode', true))
   const [isAuth, setIsAuth] = useState(false)
   const [user, setUser] = useState(null)
-  const [isAdmin, setIsAdmin] = useState(() => JSON.parse(localStorage.getItem('adminMode') || 'false'))
+  const [isAdmin, setIsAdmin] = useState(() => readJSON('adminMode', false))
   const [siteConfig, setSiteConfig] = useState({
     announcement: '',
     maintenanceMode: false,
@@ -29,6 +31,10 @@ export default function App() {
   })
   const [showAnnouncement, setShowAnnouncement] = useState(true)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const [showReport, setShowReport] = useState(false)
+  const [showDisplay, setShowDisplay] = useState(false)
+  const [legalType, setLegalType] = useState(null)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -52,7 +58,7 @@ export default function App() {
             setDarkMode(config.isDark)
           }
         }
-      } catch (err) {
+      } catch {
         console.log('API not available, using local config')
       }
     }
@@ -98,15 +104,17 @@ export default function App() {
     localStorage.removeItem('focus_user')
   }
 
-  const handleAdminToggle = (isAdmin) => {
-    setIsAdmin(isAdmin)
-    localStorage.setItem('adminMode', JSON.stringify(isAdmin))
+  const handleAdminToggle = (next) => {
+    setIsAdmin(next)
+    localStorage.setItem('adminMode', JSON.stringify(next))
   }
 
+  const closeAdmin = () => handleAdminToggle(false)
+
   useEffect(() => {
-    const stored = localStorage.getItem('focus_user')
+    const stored = getSessionUser()
     if (stored) {
-      setUser(JSON.parse(stored))
+      setUser(stored)
       setIsAuth(true)
     }
   }, [])
@@ -117,6 +125,32 @@ export default function App() {
     const shortcut = params.get('shortcut')
     if (shortcut === 'calendar') setView('calendar')
     else if (shortcut === 'settings') setView('settings')
+  }, [])
+
+  // The timer owns the tab title while visible; label the other views.
+  useEffect(() => {
+    if (view === 'calendar') document.title = 'History — Focus Flow'
+    else if (view === 'settings') document.title = 'Settings — Focus Flow'
+  }, [view])
+
+  // Apply saved display preferences and register the Ctrl/Cmd+B report shortcut
+  useEffect(() => {
+    const storedSize = localStorage.getItem('textSize') || 'default'
+    const sizePx = storedSize === 'small' ? '14px' : storedSize === 'large' ? '18px' : '16px'
+    document.documentElement.style.fontSize = sizePx
+
+    const reduceMotion = readJSON('reduceMotion', false)
+    document.documentElement.classList.toggle('reduce-motion', reduceMotion)
+
+    const handleShortcut = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        setShowReport(true)
+        setShowProfileMenu(false)
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
   }, [])
 
   // Check maintenance mode
@@ -135,29 +169,12 @@ export default function App() {
   const navClasses = (viewName) => 
     `nav-btn ${view === viewName ? 'nav-btn-active' : ''}`
 
-  const themes = [
-    { id: 'default', name: 'Default', colors: 'from-indigo-500 to-purple-600' },
-    { id: 'ocean', name: 'Ocean', colors: 'from-blue-500 to-cyan-500' },
-    { id: 'forest', name: 'Forest', colors: 'from-emerald-500 to-teal-500' },
-    { id: 'green', name: 'Green', colors: 'from-[#48654e] to-[#48654e]', lightColors: 'from-[#c1ceb3] to-[#c1ceb3]' },
-    { id: 'green-1', name: 'Green 1', colors: 'from-[#253528] to-[#253528]', lightColors: 'from-[#d4e6d4] to-[#c8dbc8]' },
-    { id: 'green-2', name: 'Green 2', colors: 'from-[#2a3a2c] to-[#2a3a2c]', lightColors: 'from-[#cce0cc] to-[#bddabd]' },
-    { id: 'green-3', name: 'Green 3', colors: 'from-[#2d422e] to-[#2d422e]', lightColors: 'from-[#8ba889] to-[#8ba889]' },
-    { id: 'green-4', name: 'Green 4', colors: 'from-[#15370d] to-[#15370d]', lightColors: 'from-[#253528] to-[#253528]' },
-    { id: 'green-5', name: 'Green 5', colors: 'from-[#0a1f07] to-[#0a1f07]', lightColors: 'from-[#15370d] to-[#15370d]' },
-    { id: 'sunset', name: 'Sunset', colors: 'from-orange-500 to-red-500' },
-    { id: 'rose', name: 'Rose', colors: 'from-rose-500 to-pink-500' },
-    { id: 'violet', name: 'Violet', colors: 'from-violet-500 to-fuchsia-500' },
-    { id: 'amber', name: 'Amber', colors: 'from-amber-500 to-orange-500' },
-    { id: 'slate', name: 'Slate', colors: 'from-slate-500 to-zinc-500' },
-  ]
-
   return (
     <div className={`w-full h-screen flex flex-col relative overflow-hidden bg-theme-${theme}`}>
       
       {/* Admin Console overlay */}
       {isAdmin && (
-        <AdminConsole onClose={() => setIsAdmin(false)} />
+        <AdminConsole onClose={closeAdmin} />
       )}
 
       {/* Site Announcement Banner */}
@@ -175,6 +192,7 @@ export default function App() {
       {isAuth && (
         <button
           onClick={() => setShowProfileMenu(!showProfileMenu)}
+          onMouseDown={(e) => e.stopPropagation()}
           className="fixed top-4 right-4 z-40 flex items-center gap-2 group bg-white/10 dark:bg-slate-900/50 backdrop-blur-lg rounded-full px-4 py-2 shadow-lg border border-white/20 dark:border-slate-700/50 hover:bg-white/20 dark:hover:bg-slate-800/50 transition-all"
           aria-label="User menu"
           aria-expanded={showProfileMenu}
@@ -220,12 +238,32 @@ export default function App() {
           isOpen={showProfileMenu}
           onClose={() => setShowProfileMenu(false)}
           onSettings={() => { setView('settings'); setShowProfileMenu(false); }}
-          onHelp={() => { setView('focus'); setShowProfileMenu(false); }}
-          onReport={() => { setShowProfileMenu(false); }}
-          onDisplay={() => { setView('settings'); setShowProfileMenu(false); }}
+          onHelp={() => { setShowHelp(true); setShowProfileMenu(false); }}
+          onReport={() => { setShowReport(true); setShowProfileMenu(false); }}
+          onDisplay={() => { setShowDisplay(true); setShowProfileMenu(false); }}
+          onLegal={(slug) => { setLegalType(slug); setShowProfileMenu(false); }}
           onLogout={() => { handleLogout(); setShowProfileMenu(false); }}
         />
       )}
+
+      <HelpModal
+        isOpen={showHelp}
+        onClose={() => setShowHelp(false)}
+        onReport={() => setShowReport(true)}
+      />
+      <ReportModal
+        isOpen={showReport}
+        onClose={() => setShowReport(false)}
+        userName={user?.name}
+        userEmail={user?.email}
+      />
+      <DisplayModal
+        isOpen={showDisplay}
+        onClose={() => setShowDisplay(false)}
+        darkMode={darkMode}
+        onDarkToggle={(val) => setDarkMode(val)}
+      />
+      <LegalModal type={legalType} onClose={() => setLegalType(null)} />
 
       {/* Floating install button – main timer page only */}
       {view === 'focus' && <InstallButton variant="floating" />}

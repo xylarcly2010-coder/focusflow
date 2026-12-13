@@ -8,6 +8,7 @@ export default function AdminConsole({ onClose }) {
       'Long Break': 15
     }
     localStorage.setItem('timerSettings', JSON.stringify(defaultSettings))
+    window.dispatchEvent(new Event('timerSettingsUpdated'))
     window.dispatchEvent(new Event('tasksUpdated'))
   }
 

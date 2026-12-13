@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Mail, Lock, User, ShieldCheck, AlertTriangle, Palette, BookOpen, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react'
+import { getSessionUser, writeJSON } from '../lib/storage'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api';
 
@@ -80,7 +81,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
   const [notRegistered, setNotRegistered] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [selectedTheme, setSelectedTheme] = useState(() => localStorage.getItem('theme') || 'default')
-  const [dailyVerse, setDailyVerse] = useState(getTodaysVerse)
+  const [dailyVerse] = useState(getTodaysVerse)
   const [showSuccessToast, setShowSuccessToast] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
 
@@ -92,9 +93,9 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
 
   // Restore existing session
   useEffect(() => {
-    const stored = localStorage.getItem('focus_user')
+    const stored = getSessionUser()
     if (stored) {
-      onAuth(JSON.parse(stored))
+      onAuth(stored)
     }
   }, [onAuth])
 
@@ -135,13 +136,19 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
 
     try {
       if (mode === 'signup') {
-        // Check if account already exists in Supabase
-        const checkRes = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
-        const existingUsers = await checkRes.json()
-        if (existingUsers.length > 0) {
-          setError('Email already registered')
-          setIsLoading(false)
-          return
+        // Check if the account already exists (server first, then this device).
+        try {
+          const checkRes = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
+          if (checkRes.ok) {
+            const existingUsers = await checkRes.json()
+            if (Array.isArray(existingUsers) && existingUsers.length > 0) {
+              setError('Email already registered')
+              setIsLoading(false)
+              return
+            }
+          }
+        } catch {
+          // Offline: fall back to the local account registry.
         }
 
         // Also check localStorage as fallback
@@ -171,7 +178,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         }).catch(() => {})
 
         const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, createdAt: newUser.createdAt }
-        localStorage.setItem('focus_user', JSON.stringify(sessionUser))
+        writeJSON('focus_user', sessionUser)
         setIsLoading(false)
         
         // Show success toast before redirecting
@@ -186,17 +193,19 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
       } else {
         // Sign in: check Supabase first, then localStorage fallback
         let account = null
-        
+
         try {
           const res = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
-          const users = await res.json()
-          if (users.length > 0) {
-            account = users[0]
+          if (res.ok) {
+            const users = await res.json()
+            if (Array.isArray(users)) {
+              account = users.find((u) => String(u.email).toLowerCase() === email) || null
+            }
           }
-        } catch (err) {
+        } catch {
           console.warn('API check failed, falling back to localStorage')
         }
-        
+
         // Fallback to localStorage if API didn't find user
         if (!account) {
           const accounts = loadAccounts()
@@ -209,18 +218,11 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           return
         }
 
-        // Validate password: Supabase password_hash first, then localStorage
-        const localAccounts = loadAccounts()
-        const localAccount = localAccounts.find((a) => a.email === email)
-        
-        // If account came from Supabase, check its password_hash
-        if (account.password_hash !== undefined && account.password_hash !== null) {
-          if (account.password_hash !== password) {
-            setError('Password mismatch')
-            setIsLoading(false)
-            return
-          }
-        } else if (localAccount && localAccount.password !== password) {
+        // Validate the password against the server copy, then this device's copy.
+        const localAccount = loadAccounts().find((a) => a.email === email)
+        const expectedPassword = account.password_hash || account.password || localAccount?.password || ''
+
+        if (!expectedPassword || expectedPassword !== password) {
           setError('Password mismatch')
           setIsLoading(false)
           return
@@ -232,15 +234,16 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           email: account.email, 
           createdAt: account.createdAt || account.created_at 
         }
-        localStorage.setItem('focus_user', JSON.stringify(sessionUser))
+        writeJSON('focus_user', sessionUser)
         setIsLoading(false)
         onAuth(sessionUser)
       }
     } catch (err) {
       console.error('Auth error:', err)
+      const message = String(err?.message || '')
       if (err instanceof TypeError) {
         setError('Network connection issue')
-      } else if (err.message.includes('NetworkError')) {
+      } else if (message.includes('NetworkError')) {
         setError('Network error')
       } else {
         setError('Server error')
@@ -248,8 +251,6 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
       setIsLoading(false)
     }
   }
-
-  const accentColor = mode === 'login' ? 'indigo-500' : 'rose-500'
 
   const containerClass = `fixed inset-0 z-[60] flex items-center justify-center bg-theme-${selectedTheme} px-4 overflow-y-auto py-8`;
   return (
@@ -422,9 +423,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
                     <button
                       onClick={() => {
                         setNotRegistered(false)
-                        window.location.href = 'about:blank'
-                        document.title = 'Exited'
-                        document.body.innerHTML = '<div style=\"display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px\"><div><h2 style=\"color:#334155\">You have exited Focus Flow</h2><p style=\"color:#64748b\">Close this tab or go back to continue.</p><button onclick=\"location.reload()\" style=\"margin-top:16px;padding:10px 20px;background:#6366f1;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:600\">Return to Focus Flow</button></div></div>'
+                        window.location.replace('about:blank')
                       }}
                       className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 text-xs font-semibold transition-colors"
                     >

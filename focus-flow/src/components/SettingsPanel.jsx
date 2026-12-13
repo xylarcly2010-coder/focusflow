@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Monitor, Clock, Check, Palette } from 'lucide-react'
+import { Monitor, Clock, Check, Palette, Smartphone } from 'lucide-react'
+import InstallButton from './InstallButton'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -19,7 +20,7 @@ const themes = [
   { id: 'slate', name: 'Slate', gradient: 'from-slate-500 via-zinc-500 to-zinc-700', ring: 'ring-slate-400' },
 ]
 
-export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminToggle, darkMode }) {
+export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode }) {
   const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem('timerSettings')) || {
     Focus: 25,
     'Short Break': 5,
@@ -35,9 +36,13 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
   }, [currentTheme, onThemeChange])
 
   const handleTimerChange = (mode, val) => {
-    const newSettings = { ...settings, [mode]: parseInt(val) || 1 }
+    const parsed = Math.round(Number(val))
+    const minutes = Number.isFinite(parsed) && parsed >= 1 ? Math.min(parsed, 999) : 1
+    const newSettings = { ...settings, [mode]: minutes }
     setSettings(newSettings)
     localStorage.setItem('timerSettings', JSON.stringify(newSettings))
+    // Let the running timer pick up the new duration.
+    window.dispatchEvent(new Event('timerSettingsUpdated'))
   }
 
   const handleThemeSelect = (themeId) => {
@@ -66,6 +71,9 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
                   <input 
                     type="number" 
                     value={val}
+                    min="1"
+                    max="999"
+                    step="1"
                     onChange={e => handleTimerChange(mode, e.target.value)}
                     className="w-full glass bg-white/10 p-2 rounded-lg text-center focus:border-accent-500/50 outline-none"
                   />
@@ -146,6 +154,19 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
                   </div>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <section className="pt-6 border-t border-white/10">
+            <h3 className="text-sm font-bold uppercase opacity-40 tracking-wider mb-4 flex items-center gap-2">
+              <Smartphone size={16} /> App
+            </h3>
+            <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold">Install Focus Flow</p>
+                <p className="text-xs text-white/60 mt-0.5">Add the app to your device for offline use and a full-screen experience.</p>
+              </div>
+              <InstallButton variant="inline" />
             </div>
           </section>
 

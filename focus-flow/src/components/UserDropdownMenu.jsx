@@ -12,11 +12,11 @@ export default function UserDropdownMenu({
   onHelp, 
   onReport, 
   onDisplay, 
+  onLegal,
   onLogout 
 }) {
   const dropdownRef = useRef(null)
   const animationRef = useRef(null)
-  const touchStartRef = useRef(0)
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -84,12 +84,12 @@ export default function UserDropdownMenu({
   ]
 
   const footerLinks = [
-    'Privacy',
-    'Terms',
-    'Advertising',
-    'Ad Choices',
-    'Cookies',
-    'More'
+    { label: 'Privacy', slug: 'privacy' },
+    { label: 'Terms', slug: 'terms' },
+    { label: 'Advertising', slug: 'advertising' },
+    { label: 'Ad Choices', slug: 'adchoices' },
+    { label: 'Cookies', slug: 'cookies' },
+    { label: 'More', slug: 'more' },
   ]
 
   if (!isOpen) return null
@@ -149,7 +149,7 @@ export default function UserDropdownMenu({
           {/* Navigation List */}
           <nav className="px-3 py-2" role="navigation" aria-label="Account options">
             <ul className="space-y-1" role="list">
-              {menuItems.map((item, index) => (
+              {menuItems.map((item) => (
                 <li key={item.id}>
                   <button
                     onClick={() => {
@@ -197,14 +197,16 @@ export default function UserDropdownMenu({
           <div className="px-4 py-3">
             <div className="flex flex-wrap gap-1.5 text-[#b0b3b8] text-xs leading-relaxed">
               {footerLinks.map((link, index) => (
-                <React.Fragment key={link}>
+                <React.Fragment key={link.label}>
                   <button
                     className="hover:text-white transition-colors underline-offset-2 hover:underline"
                     onClick={(e) => {
                       e.stopPropagation()
+                      onLegal?.(link.slug)
+                      onClose()
                     }}
                   >
-                    {link}
+                    {link.label}
                   </button>
                   {index < footerLinks.length - 1 && (
                     <span className="text-[#3e4042]">·</span>

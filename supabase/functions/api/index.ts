@@ -75,8 +75,8 @@ serve(async (req) => {
         if (!email) return json({ error: 'Email required' }, 400)
         const { data: existing } = await supabase.from('users').select('*').ilike('email', email).maybeSingle()
         if (existing) return json(existing, 200)
-        // Generate UUID for ID (matches potential UUID PK)
-        const id = crypto.randomUUID()
+        // users.id is BIGINT, so a numeric id is required.
+        const id = Date.now() * 1000 + Math.floor(Math.random() * 1000)
         const { data, error } = await supabase.from('users').insert({
           id,
           name: name || '',
@@ -107,8 +107,15 @@ serve(async (req) => {
       }
       if (method === 'POST') {
         const body = await req.json()
-        const id = crypto.randomUUID()
-        const { data, error } = await supabase.from('tasks').insert({ id, ...body }).select().single()
+        // tasks.id is BIGINT, so only numeric ids are accepted.
+        const id = Number(body.id) || Date.now()
+        const { data, error } = await supabase.from('tasks').insert({
+          id,
+          text: body.text || '',
+          completed: Boolean(body.completed),
+          active: Boolean(body.active),
+          user_id: body.user_id ?? null,
+        }).select().single()
         if (error) return json({ error: error.message }, 500)
         return json(data, 201)
       }
@@ -119,7 +126,11 @@ serve(async (req) => {
       const id = path.split('/').pop()!
       if (method === 'PUT') {
         const body = await req.json()
-        const { data, error } = await supabase.from('tasks').update(body).eq('id', id).select().single()
+        const patch: Record<string, unknown> = {}
+        for (const key of ['text', 'completed', 'active', 'user_id']) {
+          if (key in body) patch[key] = body[key]
+        }
+        const { data, error } = await supabase.from('tasks').update(patch).eq('id', id).select().single()
         if (error) return json({ error: error.message }, 500)
         return json(data)
       }
@@ -139,8 +150,20 @@ serve(async (req) => {
       }
       if (method === 'POST') {
         const body = await req.json()
-        const id = crypto.randomUUID()
-        const { data, error } = await supabase.from('logs').insert({ id, ...body }).select().single()
+        // logs.id is BIGINT and the table uses snake_case column names.
+        const id = Number(body.id) || Date.now()
+        const { data, error } = await supabase.from('logs').insert({
+          id,
+          date: body.date || new Date().toISOString().split('T')[0],
+          timestamp: body.timestamp || new Date().toISOString(),
+          duration: Number(body.duration) || 0,
+          duration_hours: Number(body.duration_hours ?? body.durationHours) || 0,
+          task_id: body.task_id ?? body.taskId ?? null,
+          task_text: body.task_text ?? body.taskText ?? null,
+          completed: Boolean(body.completed),
+          task_completed: Boolean(body.task_completed ?? body.taskCompleted),
+          user_id: body.user_id ?? null,
+        }).select().single()
         if (error) return json({ error: error.message }, 500)
         return json(data, 201)
       }

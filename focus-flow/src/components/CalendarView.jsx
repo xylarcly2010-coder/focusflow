@@ -1,52 +1,38 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay } from 'date-fns'
 import { ChevronLeft, ChevronRight, Clock, CheckCircle, Target } from 'lucide-react'
+import { asArray, readJSON } from '../lib/storage'
 
 export default function CalendarView() {
-  const [currentDate, setCurrentDate] = useState(new Date())
-  const [selectedDate, setSelectedDate] = useState(new Date())
-  
-  const [logs, setLogs] = useState(() => JSON.parse(localStorage.getItem('focusLogs')) || {})
-  const [history, setHistory] = useState(() => JSON.parse(localStorage.getItem('focusHistory')) || [])
+  const [currentDate, setCurrentDate] = useState(() => new Date())
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
 
-  // Keep in sync with localStorage
-  useEffect(() => {
-    const storedLogs = JSON.parse(localStorage.getItem('focusLogs')) || {}
-    const storedHistory = JSON.parse(localStorage.getItem('focusHistory')) || []
-    setLogs(storedLogs)
-    setHistory(storedHistory)
-  }, [])
+  const [logs, setLogs] = useState(() => readJSON('focusLogs', {}))
+  const [history, setHistory] = useState(() => asArray(readJSON('focusHistory', [])))
 
-  // Listen for updates from Timer
+  // Keep in sync with the timer and the tasks panel.
   useEffect(() => {
-    const handleHistoryUpdate = () => {
-      const storedHistory = JSON.parse(localStorage.getItem('focusHistory')) || []
-      const storedLogs = JSON.parse(localStorage.getItem('focusLogs')) || {}
-      setHistory(storedHistory)
-      setLogs(storedLogs)
+    const handleUpdate = () => {
+      const storedLogs = readJSON('focusLogs', {})
+      setLogs(storedLogs && typeof storedLogs === 'object' ? storedLogs : {})
+      setHistory(asArray(readJSON('focusHistory', [])))
     }
-    window.addEventListener('historyUpdated', handleHistoryUpdate)
-    window.addEventListener('tasksUpdated', handleHistoryUpdate)
+
+    handleUpdate()
+    window.addEventListener('historyUpdated', handleUpdate)
+    window.addEventListener('tasksUpdated', handleUpdate)
     return () => {
-      window.removeEventListener('historyUpdated', handleHistoryUpdate)
-      window.removeEventListener('tasksUpdated', handleHistoryUpdate)
+      window.removeEventListener('historyUpdated', handleUpdate)
+      window.removeEventListener('tasksUpdated', handleUpdate)
     }
   }, [])
-
-  useEffect(() => {
-    localStorage.setItem('focusLogs', JSON.stringify(logs))
-  }, [logs])
-
-  useEffect(() => {
-    localStorage.setItem('focusHistory', JSON.stringify(history))
-  }, [history])
 
   const monthStart = startOfMonth(currentDate)
   const monthEnd = endOfMonth(currentDate)
   const days = eachDayOfInterval({ start: monthStart, end: monthEnd })
-  
-  const prevMonth = () => setCurrentDate(d => new Date(d.getFullYear(), d.getMonth() - 1))
-  const nextMonth = () => setCurrentDate(d => new Date(d.getFullYear(), d.getMonth() + 1))
+
+  const prevMonth = () => setCurrentDate((d) => new Date(d.getFullYear(), d.getMonth() - 1))
+  const nextMonth = () => setCurrentDate((d) => new Date(d.getFullYear(), d.getMonth() + 1))
 
   const getHeatmapClass = (hours) => {
     if (!hours) return 'heatmap-0'
@@ -58,8 +44,9 @@ export default function CalendarView() {
   }
 
   const selectedDateStr = format(selectedDate, 'yyyy-MM-dd')
-  const selectedLog = logs[selectedDateStr] || 0
-  const dayHistory = history.filter(h => h.date === selectedDateStr)
+  const selectedLog = Number(logs[selectedDateStr]) || 0
+  const dayHistory = history.filter((h) => h && h.date === selectedDateStr)
+  const focusSessions = dayHistory.filter((h) => !h.taskCompleted)
 
   const formatDuration = (minutes) => {
     if (minutes < 60) return `${minutes}m`
@@ -68,22 +55,16 @@ export default function CalendarView() {
     return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`
   }
 
-  const totalDayMinutes = dayHistory
-    .filter(h => !h.taskCompleted)
-    .reduce((sum, h) => sum + (h.duration || 0), 0)
+  const totalDayMinutes = focusSessions.reduce((sum, h) => sum + (Number(h.duration) || 0), 0)
 
-  // Aggregate completed tasks with their total time for this day
-  // Only include entries marked as taskCompleted (from checkbox completion)
-  const taskTimeTotals = JSON.parse(localStorage.getItem('taskTimeTotals')) || {}
-  const tasks = JSON.parse(localStorage.getItem('tasks')) || []
-  
+  // Completed tasks for this day (entries created when a task is checked off)
   const completedTasksOnDay = dayHistory
-    .filter(session => session.taskId && session.taskCompleted === true)
-    .map(session => ({
+    .filter((session) => session.taskId && session.taskCompleted === true)
+    .map((session) => ({
       taskId: session.taskId,
       taskText: session.taskText,
       duration: session.duration,
-      completedAt: session.timestamp
+      completedAt: session.timestamp,
     }))
 
   return (
@@ -100,17 +81,17 @@ export default function CalendarView() {
           </div>
 
           <div className="grid grid-cols-7 gap-1 text-center text-xs opacity-60 mb-2">
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => <div key={d}>{d}</div>)}
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={`${d}-${i}`}>{d}</div>)}
           </div>
 
           <div className="grid grid-cols-7 gap-1">
-            {Array(getDay(monthStart)).fill(null).map((_, i) => <div key={i}></div>)}
-            {days.map(day => {
+            {Array(getDay(monthStart)).fill(null).map((_, i) => <div key={`pad-${i}`}></div>)}
+            {days.map((day) => {
               const dateStr = format(day, 'yyyy-MM-dd')
-              const hours = logs[dateStr] || 0
+              const hours = Number(logs[dateStr]) || 0
               const isSelected = isSameDay(day, selectedDate)
               const isToday = isSameDay(day, new Date())
-              
+
               return (
                 <button
                   key={dateStr}
@@ -118,7 +99,11 @@ export default function CalendarView() {
                   className={`aspect-square rounded-lg flex items-center justify-center text-sm transition-all relative ${isSelected ? 'ring-2 ring-white/50' : ''} ${isToday && !isSelected ? 'ring-1 ring-accent-500/50' : ''} ${getHeatmapClass(hours)}`}
                 >
                   <span className={hours > 0 ? 'font-bold' : 'opacity-40'}>{format(day, 'd')}</span>
-                  {hours > 0 && <span className="absolute bottom-1 text-[8px] opacity-70">{hours.toFixed(1)}h</span>}
+                  {hours > 0 && (
+                    <span className="absolute bottom-1 text-[8px] opacity-70">
+                      {hours >= 1 ? `${hours.toFixed(1)}h` : `${Math.max(1, Math.round(hours * 60))}m`}
+                    </span>
+                  )}
                   {isToday && !hours && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-accent-500/50"></span>}
                 </button>
               )
@@ -137,7 +122,7 @@ export default function CalendarView() {
               <span className="text-xs bg-accent-500/20 text-accent-500 px-2 py-1 rounded-full">Today</span>
             )}
           </div>
-          
+
           <div className="space-y-5">
             {/* Total Focus Time Card */}
             <div className="glass p-5 rounded-xl">
@@ -146,11 +131,14 @@ export default function CalendarView() {
                 <span>Total Focus Time</span>
               </div>
               <div className="text-4xl font-display font-bold tabular-nums">
-                {selectedLog.toFixed(1)} <span className="text-lg font-normal opacity-60">hours</span>
+                {totalDayMinutes >= 60 ? selectedLog.toFixed(1) : totalDayMinutes}{' '}
+                <span className="text-lg font-normal opacity-60">
+                  {totalDayMinutes >= 60 ? 'hours' : totalDayMinutes === 1 ? 'minute' : 'minutes'}
+                </span>
               </div>
-              {dayHistory.filter(h => !h.taskCompleted).length > 0 && (
+              {focusSessions.length > 0 && (
                 <div className="text-sm opacity-50 mt-2">
-                  {dayHistory.filter(h => !h.taskCompleted).length} session{dayHistory.filter(h => !h.taskCompleted).length !== 1 ? 's' : ''} • {formatDuration(totalDayMinutes)} total
+                  {focusSessions.length} session{focusSessions.length !== 1 ? 's' : ''} • {formatDuration(totalDayMinutes)} total
                 </div>
               )}
             </div>
@@ -162,20 +150,20 @@ export default function CalendarView() {
                   <Target size={12} />
                   Session History
                 </h4>
-                {dayHistory.filter(h => !h.taskCompleted).length > 0 && (
-                  <span className="text-xs opacity-40">{dayHistory.filter(h => !h.taskCompleted).length} session{dayHistory.filter(h => !h.taskCompleted).length !== 1 ? 's' : ''}</span>
+                {focusSessions.length > 0 && (
+                  <span className="text-xs opacity-40">{focusSessions.length} session{focusSessions.length !== 1 ? 's' : ''}</span>
                 )}
               </div>
 
               <div className="space-y-2 max-h-[400px] overflow-y-auto scrollbar-hide">
-                {/* Filter out taskCompleted entries from session history - they appear in Tasks Completed Today */}
-                {dayHistory.filter(s => !s.taskCompleted).length === 0 ? (
+                {/* Completed-task entries appear in Tasks Completed Today instead */}
+                {focusSessions.length === 0 ? (
                   <div className="glass p-6 rounded-xl text-center">
                     <p className="text-sm opacity-40 italic">No sessions recorded for this day</p>
                     <p className="text-xs opacity-30 mt-1">Complete a Focus timer to log time</p>
                   </div>
                 ) : (
-                  dayHistory.filter(s => !s.taskCompleted).map((session, index) => (
+                  focusSessions.map((session) => (
                     <div key={session.id} className={`glass p-4 rounded-xl animate-slide-up ${session.completed ? '' : 'border-l-2 border-amber-500/50'}`}>
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
@@ -237,8 +225,8 @@ export default function CalendarView() {
                 </div>
 
                 <div className="space-y-2">
-                  {completedTasksOnDay.map((task, index) => (
-                    <div key={task.taskId} className="glass p-4 rounded-xl border-l-2 border-green-500/50">
+                  {completedTasksOnDay.map((task) => (
+                    <div key={`${task.taskId}-${task.completedAt}`} className="glass p-4 rounded-xl border-l-2 border-green-500/50">
                       <div className="flex items-start gap-3">
                         <div className="flex-shrink-0 w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
                           <CheckCircle size={18} className="text-green-500" />
