@@ -64,7 +64,7 @@ export default function InstallButton({ variant = 'floating', className = '' }) 
   if (variant === 'floating' && dismissed) return null
 
   const buttonClass =
-    'flex items-center gap-2 px-5 py-3 rounded-full font-semibold text-white text-sm ' +
+    'flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm ' +
     'bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 ' +
     'shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 ' +
     'transition-all duration-300 hover:scale-105 active:scale-95'
@@ -72,14 +72,14 @@ export default function InstallButton({ variant = 'floating', className = '' }) 
   return (
     <>
       {variant === 'floating' ? (
-        <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-1.5 ${className}`}>
+        <div className={`fixed right-3 top-1/2 -translate-y-1/2 z-[70] flex flex-col items-center gap-2 sm:right-6 ${className}`}>
           <button onClick={handleClick} className={buttonClass} aria-label="Install Focus Flow app">
             <Download size={16} />
-            <span>Install App</span>
+            <span className="hidden sm:inline">Install App</span>
           </button>
           <button
             onClick={handleDismiss}
-            className="w-8 h-8 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 text-white/70 hover:text-white hover:bg-slate-900 flex items-center justify-center transition-colors"
+            className="hidden sm:flex w-8 h-8 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 text-white/70 hover:text-white hover:bg-slate-900 items-center justify-center transition-colors"
             aria-label="Dismiss install button"
           >
             <X size={14} />

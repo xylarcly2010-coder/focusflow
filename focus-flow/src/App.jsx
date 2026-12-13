@@ -227,8 +227,8 @@ export default function App() {
         />
       )}
 
-      {/* Floating install button – visible on every view, including the login screen */}
-      <InstallButton variant="floating" />
+      {/* Floating install button – main timer page only */}
+      {view === 'focus' && <InstallButton variant="floating" />}
 
       {/* Navigation */}
       <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-50">

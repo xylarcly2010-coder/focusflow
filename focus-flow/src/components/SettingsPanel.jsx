@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Smartphone } from 'lucide-react'
-import InstallModal from './InstallModal'
-import { getDeferredPrompt, onInstalled, onPromptAvailable, promptInstall } from '../pwa-install'
+import { Monitor, Clock, Check, Palette } from 'lucide-react'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -28,26 +26,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
     'Long Break': 15
   })
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
-  const [canAutoInstall, setCanAutoInstall] = useState(() => Boolean(getDeferredPrompt()))
-  const [showInstallModal, setShowInstallModal] = useState(false)
   const isDark = darkMode ?? false
-
-  useEffect(() => {
-    const unsubscribePrompt = onPromptAvailable(() => setCanAutoInstall(true))
-    const unsubscribeInstalled = onInstalled(() => setCanAutoInstall(false))
-    return () => {
-      unsubscribePrompt()
-      unsubscribeInstalled()
-    }
-  }, [])
-
-  const handleInstallClick = async () => {
-    if (canAutoInstall) {
-      const outcome = await promptInstall()
-      if (outcome !== 'unavailable') return
-    }
-    setShowInstallModal(true)
-  }
 
   useEffect(() => {
     if (onThemeChange) {
@@ -170,17 +149,9 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
             </div>
           </section>
 
-          <section className="pt-4 border-t border-white/10 text-center space-y-4">
-            <button
-              onClick={handleInstallClick}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold transition-all shadow-lg hover:shadow-indigo-500/20 active:scale-95"
-            >
-              <Smartphone size={18} /> Install Focus Flow App
-            </button>
+          <section className="pt-4 border-t border-white/10 text-center">
             <p className="text-xs opacity-40 italic block">Focus Flow v1.0.0 — Your minimalist companion</p>
           </section>
-
-          <InstallModal isOpen={showInstallModal} onClose={() => setShowInstallModal(false)} />
         </div>
       </div>
     </div>
