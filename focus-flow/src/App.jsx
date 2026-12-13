@@ -110,6 +110,14 @@ export default function App() {
     }
   }, [])
 
+  // PWA launch shortcuts: ?shortcut=timer|calendar|settings
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const shortcut = params.get('shortcut')
+    if (shortcut === 'calendar') setView('calendar')
+    else if (shortcut === 'settings') setView('settings')
+  }, [])
+
   // Check maintenance mode
   if (siteConfig.maintenanceMode && !isAdmin) {
     return (
