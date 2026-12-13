@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import React, { useState, useEffect } from 'react'
 import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Download, Smartphone } from 'lucide-react'
 import InstallModal from './InstallModal'
 

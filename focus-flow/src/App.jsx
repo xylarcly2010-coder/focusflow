@@ -7,6 +7,7 @@ import SettingsPanel from './components/SettingsPanel'
 import Auth from './components/Auth'
 import AdminConsole from './components/AdminConsole'
 import UserDropdownMenu from './components/UserDropdownMenu'
+import InstallButton from './components/InstallButton'
 import './App.css'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
@@ -225,6 +226,9 @@ export default function App() {
           onLogout={() => { handleLogout(); setShowProfileMenu(false); }}
         />
       )}
+
+      {/* Floating install button – visible on every view, including the login screen */}
+      <InstallButton variant="floating" />
 
       {/* Navigation */}
       <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-50">
