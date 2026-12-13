@@ -257,18 +257,21 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
             <span className="text-xs font-bold uppercase tracking-wider">Themes</span>
           </div>
           
-          <div className="flex items-center justify-center gap-2.5 flex-wrap">
+          <div className="flex items-center justify-center gap-3 flex-wrap touch-manipulation">
             {themesList.map((t) => (
               <button
                 key={t.id}
                 onClick={() => handleThemeSelect(t.id)}
-                className={`w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
-                  selectedTheme === t.id ? `ring-2 ring-offset-2 ring-offset-slate-900 ${t.ring} scale-110` : 'opacity-70 hover:opacity-100'
+                onTouchStart={(e) => { e.preventDefault(); handleThemeSelect(t.id); }}
+                className={`w-11 h-11 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-200 active:scale-105 hover:scale-110 flex items-center justify-center cursor-pointer touch-none ${
+                  selectedTheme === t.id ? `ring-3 ring-offset-2 ring-offset-slate-900 ${t.ring} scale-110` : 'opacity-70 hover:opacity-100 active:opacity-100'
                 }`}
-                title={t.name}
+                aria-label={`Select ${t.name} theme`}
+                role="radio"
+                aria-checked={selectedTheme === t.id}
               >
                 {selectedTheme === t.id && (
-                  <span className="w-2 h-2 rounded-full bg-white shadow-sm" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-white shadow-sm" />
                 )}
               </button>
             ))}
@@ -400,14 +403,15 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
                   <p className="text-red-300/70 text-xs mt-1 mb-3">
                     Please sign up first to create your account.
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex gap-3 touch-manipulation">
                     <button
                       onClick={() => {
                         setMode('signup')
                         setError('')
                         setNotRegistered(false)
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-red-500/80 hover:bg-red-500/60 text-white text-xs font-semibold transition-colors"
+                      onTouchStart={(e) => { e.preventDefault(); setMode('signup'); setError(''); setNotRegistered(false); }}
+                      className="flex-1 px-4 py-3 rounded-lg bg-red-500/80 active:bg-red-500/60 text-white text-sm font-semibold transition-colors touch-manipulation"
                     >
                       Sign up now
                     </button>
@@ -418,7 +422,8 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
                         document.title = 'Exited'
                         document.body.innerHTML = '<div style=\"display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px\"><div><h2 style=\"color:#334155\">You have exited Focus Flow</h2><p style=\"color:#64748b\">Close this tab or go back to continue.</p><button onclick=\"location.reload()\" style=\"margin-top:16px;padding:10px 20px;background:#6366f1;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:600\">Return to Focus Flow</button></div></div>'
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 text-xs font-semibold transition-colors"
+                      onTouchStart={(e) => { e.preventDefault(); setNotRegistered(false); window.location.href = 'about:blank'; document.title = 'Exited'; document.body.innerHTML = '<div style=\"display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,sans-serif;text-align:center;padding:20px\"><div><h2 style=\"color:#334155\">You have exited Focus Flow</h2><p style=\"color:#64748b\">Close this tab or go back to continue.</p><button onclick=\"location.reload()\" style=\"margin-top:16px;padding:10px 20px;background:#6366f1;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:600\">Return to Focus Flow</button></div></div>'; }}
+                      className="flex-1 px-4 py-3 rounded-lg bg-white/10 active:bg-white/20 text-white/80 text-sm font-semibold transition-colors touch-manipulation"
                     >
                       Exit
                     </button>
@@ -434,11 +439,12 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
             </div>
           )}
 
-          <p className="text-center mt-6 text-xs text-white/60">
+          <p className="text-center mt-6 text-sm text-white/60 touch-manipulation">
             {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
             <button
               onClick={handleSwitch}
-              className="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors"
+              onTouchStart={(e) => { e.preventDefault(); handleSwitch(); }}
+              className="text-indigo-400 font-semibold hover:text-indigo-300 active:text-indigo-200 transition-colors touch-manipulation"
             >
               {mode === 'login' ? 'Sign up' : 'Sign in'}
             </button>
@@ -449,7 +455,8 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         <div className="mt-6 flex items-center justify-between px-4">
           <button
             onClick={handleSwitch}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white/80 hover:bg-white/20 transition-all text-sm font-medium"
+            onTouchStart={(e) => { e.preventDefault(); handleSwitch(); }}
+            className="flex items-center gap-2 px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white/80 hover:bg-white/20 active:bg-white/30 transition-all text-sm font-medium touch-manipulation"
           >
             {mode === 'login' ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
             <span>{mode === 'login' ? 'Back to Sign Up' : 'Back to Sign In'}</span>
