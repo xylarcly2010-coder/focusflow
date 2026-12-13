@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import React, { useState, useEffect } from 'react'
-import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Download } from 'lucide-react'
+import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Download, Smartphone } from 'lucide-react'
+import InstallModal from './InstallModal'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -28,6 +29,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
   })
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
   const [deferredPrompt, setDeferredPrompt] = useState(null)
+  const [showInstallModal, setShowInstallModal] = useState(false)
   const isDark = darkMode ?? false
 
   useEffect(() => {
@@ -40,11 +42,13 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
   }, [])
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt) return
-    deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
-    console.log(`User response to the install prompt: ${outcome}`)
-    setDeferredPrompt(null)
+    if (deferredPrompt) {
+      deferredPrompt.prompt()
+      const { outcome } = await deferredPrompt.userChoice
+      setDeferredPrompt(null)
+    } else {
+      setShowInstallModal(true)
+    }
   }
 
   useEffect(() => {
@@ -169,16 +173,16 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
           </section>
 
           <section className="pt-4 border-t border-white/10 text-center space-y-4">
-            {deferredPrompt && (
-              <button
-                onClick={handleInstallClick}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold transition-all shadow-lg hover:shadow-indigo-500/20"
-              >
-                <Download size={18} /> Install App
-              </button>
-            )}
-            <p className="text-xs opacity-40 italic">Focus Flow v1.0.0 — Your minimalist companion</p>
+            <button
+              onClick={handleInstallClick}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold transition-all shadow-lg hover:shadow-indigo-500/20 active:scale-95"
+            >
+              <Smartphone size={18} /> Install Focus Flow App
+            </button>
+            <p className="text-xs opacity-40 italic block">Focus Flow v1.0.0 — Your minimalist companion</p>
           </section>
+
+          <InstallModal isOpen={showInstallModal} onClose={() => setShowInstallModal(false)} />
         </div>
       </div>
     </div>
