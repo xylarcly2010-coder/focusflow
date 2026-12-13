@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Moon, Sun, Monitor, Bell, Coffee, Clock, Check, Palette, Download } from 'lucide-react'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -26,7 +27,25 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
     'Long Break': 15
   })
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
+  const [deferredPrompt, setDeferredPrompt] = useState(null)
   const isDark = darkMode ?? false
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault()
+      setDeferredPrompt(e)
+    }
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return
+    deferredPrompt.prompt()
+    const { outcome } = await deferredPrompt.userChoice
+    console.log(`User response to the install prompt: ${outcome}`)
+    setDeferredPrompt(null)
+  }
 
   useEffect(() => {
     if (onThemeChange) {
@@ -149,7 +168,15 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, onAdminTogg
             </div>
           </section>
 
-          <section className="pt-4 border-t border-white/10 text-center">
+          <section className="pt-4 border-t border-white/10 text-center space-y-4">
+            {deferredPrompt && (
+              <button
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-semibold transition-all shadow-lg hover:shadow-indigo-500/20"
+              >
+                <Download size={18} /> Install App
+              </button>
+            )}
             <p className="text-xs opacity-40 italic">Focus Flow v1.0.0 — Your minimalist companion</p>
           </section>
         </div>
