@@ -58,10 +58,21 @@ export const DEFAULT_TIMER_SETTINGS = {
   'Long Break': 15,
 }
 
+/** Bumped when stored durations must be replaced by the new defaults. */
+const TIMER_SETTINGS_VERSION = 2
+
 /** Reads timer durations, ignoring missing / corrupt / out-of-range values. */
 export function readTimerSettings() {
   const stored = readJSON('timerSettings', null)
   const settings = { ...DEFAULT_TIMER_SETTINGS }
+
+  // One-time upgrade: earlier versions shipped short defaults, so adopt the
+  // 24-hour focus default once instead of keeping a stale stored value.
+  if (readJSON('timerSettingsVersion', 1) < TIMER_SETTINGS_VERSION) {
+    writeJSON('timerSettings', { ...DEFAULT_TIMER_SETTINGS })
+    writeJSON('timerSettingsVersion', TIMER_SETTINGS_VERSION)
+    return { ...DEFAULT_TIMER_SETTINGS }
+  }
 
   if (stored && typeof stored === 'object') {
     Object.keys(DEFAULT_TIMER_SETTINGS).forEach((key) => {
