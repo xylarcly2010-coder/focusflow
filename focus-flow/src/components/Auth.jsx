@@ -123,11 +123,11 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
     const password = formData.password
 
     if (!email || !password) {
-      setError('Please fill in all required fields')
+      setError('Missing required field')
       return
     }
     if (mode === 'signup' && !formData.name.trim()) {
-      setError('Please enter your name')
+      setError('Name is required')
       return
     }
 
@@ -239,11 +239,11 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
     } catch (err) {
       console.error('Auth error:', err)
       if (err instanceof TypeError) {
-        setError('Network connection issue. Please check your connection and try again.')
+        setError('Network connection issue')
       } else if (err.message.includes('NetworkError')) {
-        setError('Network error. Please check your connection and try again.')
+        setError('Network error')
       } else {
-        setError('Something went wrong. Please try again.')
+        setError('Server error')
       }
       setIsLoading(false)
     }
