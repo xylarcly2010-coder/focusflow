@@ -58,12 +58,21 @@ export default function Tasks() {
         const data = await res.json()
         if (cancelled || !Array.isArray(data)) return
 
-        const remote = data
-          .filter((t) => t && t.user_id != null && String(t.user_id) === String(user.id))
-          .map(fromRemote)
+        const owned = data.filter((t) => t && t.user_id != null && String(t.user_id) === String(user.id))
+
+        // Older versions saved tasks without an account; import them once so
+        // existing users keep their list after the update.
+        const localTasks = asArray(readJSON('tasks', []))
+        const legacyAllowed =
+          localTasks.length === 0 && localStorage.getItem('legacyTasksImported') !== '1'
+        const legacy = legacyAllowed ? data.filter((t) => t && t.user_id == null) : []
+
+        const remote = [...legacy, ...owned].map(fromRemote)
         if (remote.length === 0) return
 
-        const merged = asArray(readJSON('tasks', []))
+        if (legacy.length > 0) localStorage.setItem('legacyTasksImported', '1')
+
+        const merged = [...localTasks]
         remote.forEach((incoming) => {
           const index = merged.findIndex((t) => sameId(t.id, incoming.id))
           if (index === -1) merged.push(incoming)
