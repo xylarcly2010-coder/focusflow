@@ -139,7 +139,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         const checkRes = await fetch(`${API_BASE}/users?email=${encodeURIComponent(email)}`)
         const existingUsers = await checkRes.json()
         if (existingUsers.length > 0) {
-          setError('An account with this email already exists. Please sign in.')
+          setError('Email already registered')
           setIsLoading(false)
           return
         }
@@ -147,7 +147,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         // Also check localStorage as fallback
         const accounts = loadAccounts()
         if (accounts.some((a) => a.email === email)) {
-          setError('An account with this email already exists. Please sign in.')
+          setError('Email already registered')
           setIsLoading(false)
           return
         }
@@ -216,12 +216,12 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
         // If account came from Supabase, check its password_hash
         if (account.password_hash !== undefined && account.password_hash !== null) {
           if (account.password_hash !== password) {
-            setError('Incorrect password. Please try again.')
+            setError('Password mismatch')
             setIsLoading(false)
             return
           }
         } else if (localAccount && localAccount.password !== password) {
-          setError('Incorrect password. Please try again.')
+          setError('Password mismatch')
           setIsLoading(false)
           return
         }
