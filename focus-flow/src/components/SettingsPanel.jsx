@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Monitor, Clock, Check, Palette, Smartphone } from 'lucide-react'
 import InstallButton from './InstallButton'
+import { MAX_TIMER_MINUTES, readTimerSettings } from '../lib/storage'
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -21,11 +22,7 @@ const themes = [
 ]
 
 export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode }) {
-  const [settings, setSettings] = useState(() => JSON.parse(localStorage.getItem('timerSettings')) || {
-    Focus: 25,
-    'Short Break': 5,
-    'Long Break': 15
-  })
+  const [settings, setSettings] = useState(readTimerSettings)
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
   const isDark = darkMode ?? false
 
@@ -37,7 +34,8 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
 
   const handleTimerChange = (mode, val) => {
     const parsed = Math.round(Number(val))
-    const minutes = Number.isFinite(parsed) && parsed >= 1 ? Math.min(parsed, 999) : 1
+    const minutes =
+      Number.isFinite(parsed) && parsed >= 1 ? Math.min(parsed, MAX_TIMER_MINUTES) : 1
     const newSettings = { ...settings, [mode]: minutes }
     setSettings(newSettings)
     localStorage.setItem('timerSettings', JSON.stringify(newSettings))
@@ -62,7 +60,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
         <div className="space-y-8 pb-8">
           <section>
             <h3 className="text-sm font-bold uppercase opacity-40 tracking-wider mb-4 flex items-center gap-2">
-              <Clock size={16} /> Timer Durations (minutes)
+              <Clock size={16} /> Timer Durations (minutes, up to 1440 = 24h)
             </h3>
             <div className="grid grid-cols-3 gap-4">
               {Object.entries(settings).map(([mode, val]) => (
@@ -72,7 +70,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     type="number" 
                     value={val}
                     min="1"
-                    max="999"
+                    max={MAX_TIMER_MINUTES}
                     step="1"
                     onChange={e => handleTimerChange(mode, e.target.value)}
                     className="w-full glass bg-white/10 p-2 rounded-lg text-center focus:border-accent-500/50 outline-none"

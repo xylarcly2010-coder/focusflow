@@ -1,13 +1,9 @@
 import React from 'react'
+import { DEFAULT_TIMER_SETTINGS } from '../lib/storage'
 
 export default function AdminConsole({ onClose }) {
   const resetTimerSettings = () => {
-    const defaultSettings = {
-      Focus: 25,
-      'Short Break': 5,
-      'Long Break': 15
-    }
-    localStorage.setItem('timerSettings', JSON.stringify(defaultSettings))
+    localStorage.setItem('timerSettings', JSON.stringify(DEFAULT_TIMER_SETTINGS))
     window.dispatchEvent(new Event('timerSettingsUpdated'))
     window.dispatchEvent(new Event('tasksUpdated'))
   }

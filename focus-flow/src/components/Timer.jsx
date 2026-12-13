@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Play, Pause, RotateCcw, SkipForward, Volume2, VolumeX, BookOpen, Sparkles } from 'lucide-react'
 import {
   asArray,
+  formatTimerText,
   localDateKey,
   minutesToSeconds,
   readJSON,
@@ -187,9 +188,7 @@ export default function Timer() {
   }, [isActive, timeLeft])
 
   useEffect(() => {
-    const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0')
-    const seconds = (timeLeft % 60).toString().padStart(2, '0')
-    document.title = `${minutes}:${seconds} - ${mode}`
+    document.title = `${formatTimerText(timeLeft)} - ${mode}`
   }, [timeLeft, mode])
 
   const toggle = () => {
@@ -230,11 +229,7 @@ export default function Timer() {
     setTimeLeft(minutesToSeconds(timerSettings[nextMode]))
   }
 
-  const formatTime = (seconds) => {
-    const m = Math.floor(seconds / 60)
-    const s = seconds % 60
-    return `${m}:${s < 10 ? '0' : ''}${s}`
-  }
+  const formatTime = (seconds) => formatTimerText(seconds)
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-4">
@@ -252,7 +247,11 @@ export default function Timer() {
           ))}
         </div>
 
-        <div className="timer-digit text-8xl md:text-9xl mb-4">
+        <div
+          className={`timer-digit mb-4 ${
+            formatTime(timeLeft).length > 5 ? 'text-6xl md:text-7xl' : 'text-8xl md:text-9xl'
+          }`}
+        >
           {formatTime(timeLeft)}
         </div>
 

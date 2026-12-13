@@ -49,13 +49,16 @@ export function getSessionUser() {
   return readJSON('focus_user', null)
 }
 
+/** Longest allowed session: 24 hours. */
+export const MAX_TIMER_MINUTES = 24 * 60
+
 export const DEFAULT_TIMER_SETTINGS = {
-  Focus: 25,
+  Focus: MAX_TIMER_MINUTES,
   'Short Break': 5,
   'Long Break': 15,
 }
 
-/** Reads timer durations, ignoring missing / corrupt / non-positive values. */
+/** Reads timer durations, ignoring missing / corrupt / out-of-range values. */
 export function readTimerSettings() {
   const stored = readJSON('timerSettings', null)
   const settings = { ...DEFAULT_TIMER_SETTINGS }
@@ -63,7 +66,9 @@ export function readTimerSettings() {
   if (stored && typeof stored === 'object') {
     Object.keys(DEFAULT_TIMER_SETTINGS).forEach((key) => {
       const value = Math.round(Number(stored[key]))
-      if (Number.isFinite(value) && value >= 1) settings[key] = Math.min(value, 999)
+      if (Number.isFinite(value) && value >= 1) {
+        settings[key] = Math.min(value, MAX_TIMER_MINUTES)
+      }
     })
   }
 
@@ -73,7 +78,17 @@ export function readTimerSettings() {
 export function minutesToSeconds(minutes) {
   const value = Math.round(Number(minutes))
   if (!Number.isFinite(value) || value < 1) return 60
-  return Math.min(value, 999) * 60
+  return Math.min(value, MAX_TIMER_MINUTES) * 60
+}
+
+/** Timer text: M:SS below an hour, H:MM:SS at an hour or more. */
+export function formatTimerText(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  const pad = (n) => String(n).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(secs)}` : `${minutes}:${pad(secs)}`
 }
 
 export function asArray(value) {
