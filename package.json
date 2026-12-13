@@ -5,7 +5,8 @@
   "description": "Cutline Studio free AI backend using Google Gemini and Hugging Face Gradio",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "build": "npm --prefix focus-flow install --no-audit --no-fund && npm --prefix focus-flow run build && node scripts/copy-focus-dist.cjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
