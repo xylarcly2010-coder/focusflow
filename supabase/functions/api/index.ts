@@ -75,8 +75,8 @@ serve(async (req) => {
         if (!email) return json({ error: 'Email required' }, 400)
         const { data: existing } = await supabase.from('users').select('*').ilike('email', email).maybeSingle()
         if (existing) return json(existing, 200)
-        // Generate numeric ID using timestamp (matches BIGINT PK)
-        const id = Date.now()
+        // Generate UUID for ID (matches potential UUID PK)
+        const id = crypto.randomUUID()
         const { data, error } = await supabase.from('users').insert({
           id,
           name: name || '',
@@ -107,7 +107,7 @@ serve(async (req) => {
       }
       if (method === 'POST') {
         const body = await req.json()
-        const id = Date.now()
+        const id = crypto.randomUUID()
         const { data, error } = await supabase.from('tasks').insert({ id, ...body }).select().single()
         if (error) return json({ error: error.message }, 500)
         return json(data, 201)
@@ -139,7 +139,7 @@ serve(async (req) => {
       }
       if (method === 'POST') {
         const body = await req.json()
-        const id = Date.now()
+        const id = crypto.randomUUID()
         const { data, error } = await supabase.from('logs').insert({ id, ...body }).select().single()
         if (error) return json({ error: error.message }, 500)
         return json(data, 201)
