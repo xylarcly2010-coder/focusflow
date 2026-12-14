@@ -3,9 +3,20 @@ import { Monitor, Clock, Check, Palette, Smartphone, Download } from 'lucide-rea
 import InstallButton from './InstallButton'
 import { MAX_TIMER_MINUTES, readTimerSettings } from '../lib/storage'
 
-// Public URL of the Windows desktop installer (FocusFlow-Setup-x.x.x.exe).
-// Host the .exe anywhere (GitHub Releases, R2, your server) and paste the link here.
-const WINDOWS_EXE_URL = ''
+// Desktop installer download links (GitHub Releases — permanent URLs).
+const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
+const RELEASES_PAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/latest'
+const LINUX_APPIMAGE_URL = ''
+
+// Rough platform detection so each visitor sees the right install option.
+const platform = (() => {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return 'mobile'
+  if (/Windows NT/i.test(ua)) return 'windows'
+  if (/Mac OS X|Macintosh/i.test(ua)) return 'mac'
+  if (/Linux/i.test(ua)) return 'linux'
+  return 'other'
+})()
 
 const isDesktopApp = typeof window !== 'undefined' && window.focusflowDesktop?.isDesktop
 
@@ -165,40 +176,101 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
             <h3 className="text-sm font-bold uppercase opacity-40 tracking-wider mb-4 flex items-center gap-2">
               <Smartphone size={16} /> App
             </h3>
-            <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold">Install Focus Flow</p>
-                <p className="text-xs text-white/60 mt-0.5">
-                  {isDesktopApp
-                    ? 'You are running the Focus Flow desktop app.'
-                    : 'Add the app to your device for offline use and a full-screen experience.'}
-                </p>
-              </div>
-              <InstallButton variant="inline" />
-            </div>
-
-            {!isDesktopApp && (
-              <div className="glass p-4 rounded-xl flex items-center justify-between gap-4 mt-3">
+            {isDesktopApp ? (
+              <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold">Focus Flow for Windows</p>
-                  <p className="text-xs text-white/60 mt-0.5">Download the desktop installer (.exe) — works fully offline.</p>
+                  <p className="text-xs text-white/60 mt-0.5">You are running the desktop app (v1.0.0).</p>
                 </div>
-                {WINDOWS_EXE_URL ? (
-                  <a
-                    href={WINDOWS_EXE_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap"
-                  >
-                    <Download size={16} />
-                    <span>Download .exe</span>
-                  </a>
-                ) : (
-                  <span className="flex items-center gap-2 px-4 py-3 rounded-full bg-white/10 border border-white/15 text-white/50 text-sm font-semibold whitespace-nowrap cursor-not-allowed">
-                    <Download size={16} /> Coming soon
-                  </span>
-                )}
+                <a
+                  href={RELEASES_PAGE_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-white/10 border border-white/15 hover:bg-white/15 transition-all duration-300 whitespace-nowrap"
+                >
+                  <Download size={16} />
+                  <span>Check for updates</span>
+                </a>
               </div>
+            ) : (
+              <>
+                {platform === 'windows' && (
+                  <div className="glass p-4 rounded-xl mb-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold">Focus Flow for Windows</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · 78 MB · Windows 10/11 (64-bit)</p>
+                      </div>
+                      <a
+                        href={WINDOWS_EXE_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap"
+                      >
+                        <Download size={16} />
+                        <span>Download</span>
+                      </a>
+                    </div>
+                    <p className="text-[11px] text-white/40 mt-2.5">
+                      One-click installer — adds desktop &amp; Start Menu shortcuts. Works fully offline. The installer is
+                      unsigned, so SmartScreen may ask you to confirm the first run.
+                    </p>
+                  </div>
+                )}
+
+                {platform === 'linux' && LINUX_APPIMAGE_URL && (
+                  <div className="glass p-4 rounded-xl mb-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold">Focus Flow for Linux</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · AppImage · 64-bit</p>
+                      </div>
+                      <a
+                        href={LINUX_APPIMAGE_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap"
+                      >
+                        <Download size={16} />
+                        <span>Download</span>
+                      </a>
+                    </div>
+                    <p className="text-[11px] text-white/40 mt-2.5">
+                      Make it executable (<code className="text-white/60">chmod +x</code>) and run — no installation needed.
+                    </p>
+                  </div>
+                )}
+
+                <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold">
+                      {platform === 'mobile' ? 'Add to Home Screen' : 'Install as web app'}
+                    </p>
+                    <p className="text-xs text-white/60 mt-0.5">
+                      {platform === 'mobile'
+                        ? 'One tap from your browser — offline-ready on every phone.'
+                        : platform === 'windows'
+                          ? 'Or install the web app — same Focus Flow, right in your browser.'
+                          : 'Install as a web app — works on macOS, Linux, Android and iOS.'}
+                    </p>
+                  </div>
+                  <InstallButton variant="inline" />
+                </div>
+
+                {(platform === 'mac' || platform === 'linux' || platform === 'other') && (
+                  <p className="text-xs text-white/50 mt-3 leading-relaxed">
+                    Prefer a native app?{' '}
+                    <a
+                      href={WINDOWS_EXE_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline hover:text-white/80"
+                    >
+                      Download Focus Flow for Windows (.exe)
+                    </a>
+                  </p>
+                )}
+              </>
             )}
           </section>
 

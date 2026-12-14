@@ -28,9 +28,9 @@
       "preload.js",
       "app/**/*"
     ],
-    "artifactName": "FocusFlow-Setup-${version}.exe",
     "win": {
       "icon": "build/icon.png",
+      "artifactName": "FocusFlow-Setup-${version}.exe",
       "target": [
         {
           "target": "nsis",
@@ -45,6 +45,12 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Focus Flow"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "artifactName": "FocusFlow-${version}.AppImage",
+      "category": "Utility",
+      "target": ["AppImage"]
     }
   }
 }

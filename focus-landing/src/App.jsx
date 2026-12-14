@@ -1,20 +1,34 @@
 import React, { useState, useEffect } from 'react'
-import { 
-  Target, 
-  Brain, 
-  Calendar, 
-  BarChart3, 
-  Shield, 
-  Moon, 
-  Sun, 
-  ArrowRight, 
+import {
+  Target,
+  Brain,
+  Calendar,
+  BarChart3,
+  Shield,
+  Moon,
+  Sun,
+  ArrowRight,
   Check,
   Sparkles,
   Zap,
   Clock,
   Users,
-  Globe
+  Globe,
+  Download,
+  Monitor
 } from 'lucide-react'
+
+// Native Windows installer (GitHub Releases — permanent URL).
+const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
+
+const getPlatform = () => {
+  const ua = navigator.userAgent
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return 'mobile'
+  if (/Windows NT/i.test(ua)) return 'windows'
+  if (/Mac OS X|Macintosh/i.test(ua)) return 'mac'
+  if (/Linux/i.test(ua)) return 'linux'
+  return 'other'
+}
 
 const features = [
   {
@@ -64,6 +78,7 @@ export default function LandingPage() {
   const [scrolled, setScrolled] = useState(false)
   const [animate, setAnimate] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [platform] = useState(getPlatform)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
@@ -108,6 +123,7 @@ export default function LandingPage() {
           <div className="hidden md:flex items-center gap-8">
             <a href="#features" className="link-underline text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Features</a>
             <a href="#stats" className="link-underline text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Stats</a>
+            <a href="#download" className="link-underline text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Download</a>
             <a href="#about" className="link-underline text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">About</a>
           </div>
 
@@ -123,6 +139,7 @@ export default function LandingPage() {
               <nav className="space-y-4 flex-1">
                 <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">Features</a>
                 <a href="#stats" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">Stats</a>
+                <a href="#download" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">Download</a>
                 <a href="#about" onClick={() => setMobileMenuOpen(false)} className="block text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 py-2 px-3 rounded-lg">About</a>
               </nav>
               <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
@@ -237,6 +254,16 @@ export default function LandingPage() {
                   <span>Free forever</span>
                 </div>
               </div>
+
+              {platform === 'windows' && (
+                <a
+                  href={WINDOWS_EXE_URL}
+                  className="inline-flex items-center gap-2 mt-4 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  <Download size={16} />
+                  <span>Prefer a desktop app? Download Focus Flow for Windows (.exe)</span>
+                </a>
+              )}
             </div>
 
             {/* Right Side - App Preview */}
@@ -474,6 +501,62 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Download Section */}
+      <section id="download" className="py-24 px-6 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4">
+              Get FocusFlow <span className="text-indigo-500">Everywhere</span>
+            </h2>
+            <p className="text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+              Use it in your browser on any device, or install the native Windows app — free and offline-capable either way.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+            <Reveal>
+              <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 text-center flex flex-col">
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Globe size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Web App</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6 flex-1">
+                  Works on every platform — Windows, macOS, Linux, Android and iOS. Install it as an app right from your browser (Settings → Install).
+                </p>
+                <button
+                  onClick={handleCTAClick}
+                  className="w-full px-6 py-3 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2"
+                >
+                  <span>Open the App</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            </Reveal>
+            <Reveal delay={90}>
+              <div className="h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 border border-indigo-500/40 text-center flex flex-col">
+                <div className="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
+                  Native
+                </div>
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Monitor size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Windows App</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Native desktop app with a one-click installer, Start Menu &amp; desktop shortcuts. Works fully offline.
+                </p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · 78 MB · Windows 10/11 (64-bit)</p>
+                <a
+                  href={WINDOWS_EXE_URL}
+                  className="group sheen w-full px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                >
+                  <Download size={16} />
+                  <span>Download for Windows</span>
+                </a>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-12 px-6">
         <div className="max-w-7xl mx-auto">
@@ -495,6 +578,7 @@ export default function LandingPage() {
                 <li><a href="#features" className="hover:text-indigo-500 transition-colors">Features</a></li>
                 <li><a href="#about" className="hover:text-indigo-500 transition-colors">How It Works</a></li>
                 <li><a href="#stats" className="hover:text-indigo-500 transition-colors">Stats</a></li>
+                <li><a href={WINDOWS_EXE_URL} className="hover:text-indigo-500 transition-colors">Download for Windows</a></li>
                 <li><a href="https://focus-flow.xylarcly2010.workers.dev" target="_blank" rel="noopener noreferrer" className="ext-link hover:text-indigo-500 transition-colors">Get Started <span className="ext-arrow">↗</span></a></li>
               </ul>
             </div>
