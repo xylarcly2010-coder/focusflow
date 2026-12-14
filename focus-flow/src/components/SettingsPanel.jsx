@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Monitor, Clock, Check, Palette, Smartphone, Download } from 'lucide-react'
+import { Monitor, Check, Palette, Smartphone, Download } from 'lucide-react'
 import InstallButton from './InstallButton'
-import { MAX_TIMER_MINUTES, readTimerSettings } from '../lib/storage'
 
 // Desktop installer download links (GitHub Releases — permanent URLs).
 const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
@@ -43,7 +42,6 @@ const themes = [
 ]
 
 export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode }) {
-  const [settings, setSettings] = useState(readTimerSettings)
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
   const isDark = darkMode ?? false
 
@@ -52,17 +50,6 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
       onThemeChange(currentTheme)
     }
   }, [currentTheme, onThemeChange])
-
-  const handleTimerChange = (mode, val) => {
-    const parsed = Math.round(Number(val))
-    const minutes =
-      Number.isFinite(parsed) && parsed >= 1 ? Math.min(parsed, MAX_TIMER_MINUTES) : 1
-    const newSettings = { ...settings, [mode]: minutes }
-    setSettings(newSettings)
-    localStorage.setItem('timerSettings', JSON.stringify(newSettings))
-    // Let the running timer pick up the new duration.
-    window.dispatchEvent(new Event('timerSettingsUpdated'))
-  }
 
   const handleThemeSelect = (themeId) => {
     setCurrentTheme(themeId)
@@ -79,28 +66,6 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
         </div>
         
         <div className="space-y-8 pb-8">
-          <section>
-            <h3 className="text-sm font-bold uppercase opacity-40 tracking-wider mb-4 flex items-center gap-2">
-              <Clock size={16} /> Timer Durations (minutes, up to 1440 = 24h)
-            </h3>
-            <div className="grid grid-cols-3 gap-4">
-              {Object.entries(settings).map(([mode, val]) => (
-                <div key={mode}>
-                  <label className="text-xs opacity-60 block mb-1">{mode}</label>
-                  <input 
-                    type="number" 
-                    value={val}
-                    min="1"
-                    max={MAX_TIMER_MINUTES}
-                    step="1"
-                    onChange={e => handleTimerChange(mode, e.target.value)}
-                    className="w-full glass bg-white/10 p-2 rounded-lg text-center focus:border-accent-500/50 outline-none"
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-
           <section>
             <h3 className="text-sm font-bold uppercase opacity-40 tracking-wider mb-4 flex items-center gap-2">
               <Monitor size={16} /> Appearance
