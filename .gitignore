@@ -50,3 +50,9 @@ coverage/
 # Generated files
 generated/videos/*.mp4
 *.tsbuildinfo
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

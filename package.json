@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "build": "npm --prefix focus-flow install --no-audit --no-fund && npm --prefix focus-flow run build && node scripts/copy-focus-dist.cjs"
+    "build": "npm --prefix focus-flow install --no-audit --no-fund && npm --prefix focus-flow run build && node scripts/copy-focus-dist.cjs",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -17,5 +19,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }
