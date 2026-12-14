@@ -21,12 +21,12 @@
   ],
   "env": {
     "VITE_API_URL": "https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api",
-    "VITE_APP_URL": "https://focusflow-68ic2.vercel.app"
+    "VITE_APP_URL": "https://focus-flow.xylarcly2010.workers.dev"
   },
   "redirects": [
     {
       "source": "/app",
-      "destination": "https://focusflow-68ic2.vercel.app",
+      "destination": "https://focus-flow.xylarcly2010.workers.dev",
       "permanent": false
     }
   ]

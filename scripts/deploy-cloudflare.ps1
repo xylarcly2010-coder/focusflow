@@ -1,23 +1,35 @@
-# Deploy Focus Flow to Cloudflare Pages (direct upload fallback).
+# Deploy Focus Flow apps (main, landing, admin console) to Cloudflare.
 #
 # Credentials (in order of precedence):
 #   1. $env:CLOUDFLARE_API_TOKEN / $env:CLOUDFLARE_ACCOUNT_ID
 #   2. %TEMP%\oc_cloudflare_token.txt  and  %TEMP%\oc_cloudflare_account_id.txt
 #
 # Usage:
-#   powershell -NoProfile -File scripts\deploy-cloudflare.ps1            # build + upload
-#   powershell -NoProfile -File scripts\deploy-cloudflare.ps1 -SkipBuild # upload existing dist
+#   powershell -NoProfile -File scripts\deploy-cloudflare.ps1                 # build + deploy all 3
+#   powershell -NoProfile -File scripts\deploy-cloudflare.ps1 -SkipBuild      # upload existing dists
+#   powershell -NoProfile -File scripts\deploy-cloudflare.ps1 -App focus-landing,focus-admin
 
 param(
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string[]]$App
 )
 
 $ErrorActionPreference = "Stop"
 
 $root      = Split-Path $PSScriptRoot -Parent
-$appDir    = Join-Path $root "focus-flow"
 $tokenFile = Join-Path $env:TEMP "oc_cloudflare_token.txt"
 $acctFile  = Join-Path $env:TEMP "oc_cloudflare_account_id.txt"
+
+$apps = [ordered]@{
+    "focus-flow"    = @{ config = "wrangler.json";         dir = "focus-flow";    url = "https://focus-flow.xylarcly2010.workers.dev" }
+    "focus-landing" = @{ config = "wrangler-landing.json"; dir = "focus-landing"; url = "https://focus-landing.xylarcly2010.workers.dev" }
+    "focus-admin"   = @{ config = "wrangler-admin.json";   dir = "focus-admin";   url = "https://focus-admin.xylarcly2010.workers.dev" }
+}
+
+if ($App.Count -eq 0) { $App = @($apps.Keys) } else { $App = @($App -split ',') }
+foreach ($a in $App) {
+    if (-not $apps.Contains($a)) { throw "Unknown app '$a'. Valid: $($apps.Keys -join ', ')" }
+}
 
 # --- API token ---
 $token = $env:CLOUDFLARE_API_TOKEN
@@ -48,29 +60,37 @@ if (-not $account) {
 }
 $env:CLOUDFLARE_ACCOUNT_ID = $account
 
-# --- Build ---
-if (-not $SkipBuild) {
-    Write-Host "Building focus-flow..."
-    Push-Location $appDir
-    try {
-        & npm run build
-        if ($LASTEXITCODE -ne 0) { throw "npm run build failed with exit code $LASTEXITCODE" }
-    } finally {
-        Pop-Location
+foreach ($name in $App) {
+    $cfg  = $apps[$name]
+    $dir  = Join-Path $root $cfg.dir
+
+    # --- Build ---
+    if (-not $SkipBuild) {
+        Write-Host "Building $name..."
+        Push-Location $dir
+        try {
+            if (-not (Test-Path (Join-Path $dir "node_modules"))) {
+                & npm install --no-audit --no-fund
+                if ($LASTEXITCODE -ne 0) { throw "npm install failed for $name" }
+            }
+            & npm run build
+            if ($LASTEXITCODE -ne 0) { throw "npm run build failed for $name" }
+        } finally {
+            Pop-Location
+        }
     }
-}
 
-# --- Upload ---
-$dist = Join-Path $appDir "dist"
-if (-not (Test-Path (Join-Path $dist "index.html"))) {
-    throw "'$dist\index.html' not found. Run without -SkipBuild to build first."
-}
+    $dist = Join-Path $dir "dist"
+    if (-not (Test-Path (Join-Path $dist "index.html"))) {
+        throw "'$dist\index.html' not found. Run without -SkipBuild to build first."
+    }
 
-Write-Host "Deploying to Cloudflare (project: focus-flow)..."
-# Uses assets.directory from the repo-root wrangler.json. Run from repo root.
-Set-Location $root
-& wrangler deploy
-if ($LASTEXITCODE -ne 0) {
-    throw "wrangler deploy failed with exit code $LASTEXITCODE"
+    # --- Upload ---
+    Write-Host "Deploying $name to Cloudflare (config: $($cfg.config))..."
+    Set-Location $root
+    & wrangler deploy -c $cfg.config
+    if ($LASTEXITCODE -ne 0) {
+        throw "wrangler deploy failed for $name with exit code $LASTEXITCODE"
+    }
+    Write-Host "Deployed $name to $($cfg.url)"
 }
-Write-Host "Deployed to https://focus-flow.xylarcly2010.workers.dev"

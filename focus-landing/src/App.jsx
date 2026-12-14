@@ -81,7 +81,7 @@ export default function LandingPage() {
   const scrollToApp = () => {
     // Redirect to main app (use VITE_APP_URL if defined, otherwise check if running locally vs in production)
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    const defaultProdUrl = 'https://focusflow-68ic2.vercel.app'
+    const defaultProdUrl = 'https://focus-flow.xylarcly2010.workers.dev'
     const targetUrl = import.meta.env.VITE_APP_URL || (isLocal ? 'http://localhost:5173' : defaultProdUrl)
     window.location.href = targetUrl
   }
@@ -203,7 +203,7 @@ export default function LandingPage() {
                   onClick={handleCTAClick}
                   className="group px-8 py-4 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-xl shadow-indigo-500/30 transition-all duration-300 hover:scale-[1.02] flex items-center justify-center gap-2"
                 >
-                  <span>Start Free — No Sign Up Required</span>
+                  <span>Sign Up Free — Get Started</span>
                   <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                 </button>
                 <button className="px-8 py-4 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all duration-300 flex items-center justify-center gap-2">
