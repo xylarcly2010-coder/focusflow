@@ -10,6 +10,8 @@ const installedListeners = new Set()
 
 export function isStandalone() {
   if (typeof window === 'undefined') return false
+  // Packaged desktop app (Electron) exposes this via its preload script.
+  if (window.focusflowDesktop?.isDesktop) return true
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true

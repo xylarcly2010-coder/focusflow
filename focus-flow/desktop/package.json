@@ -1,0 +1,50 @@
+{
+  "name": "focus-flow-desktop",
+  "productName": "Focus Flow",
+  "version": "1.0.0",
+  "description": "Focus Flow desktop app - minimalist Pomodoro timer with task management and focus analytics",
+  "main": "main.js",
+  "author": "xylarcly2010",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "node prepare-app.cjs && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "dev.xylar.focusflow",
+    "productName": "Focus Flow",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
+    "artifactName": "FocusFlow-Setup-${version}.exe",
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Focus Flow"
+    }
+  }
+}

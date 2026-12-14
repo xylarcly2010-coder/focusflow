@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-desktop
 *.local
+
+# Desktop (Electron) packaging artifacts
+desktop/app
+desktop/release
 
 # Editor directories and files
 .vscode/*

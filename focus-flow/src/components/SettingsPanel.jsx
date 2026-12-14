@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react'
-import { Monitor, Clock, Check, Palette, Smartphone } from 'lucide-react'
+import { Monitor, Clock, Check, Palette, Smartphone, Download } from 'lucide-react'
 import InstallButton from './InstallButton'
 import { MAX_TIMER_MINUTES, readTimerSettings } from '../lib/storage'
+
+// Public URL of the Windows desktop installer (FocusFlow-Setup-x.x.x.exe).
+// Host the .exe anywhere (GitHub Releases, R2, your server) and paste the link here.
+const WINDOWS_EXE_URL = ''
+
+const isDesktopApp = typeof window !== 'undefined' && window.focusflowDesktop?.isDesktop
 
 // Theme definitions with gradient backgrounds
 const themes = [
@@ -162,10 +168,38 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
             <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold">Install Focus Flow</p>
-                <p className="text-xs text-white/60 mt-0.5">Add the app to your device for offline use and a full-screen experience.</p>
+                <p className="text-xs text-white/60 mt-0.5">
+                  {isDesktopApp
+                    ? 'You are running the Focus Flow desktop app.'
+                    : 'Add the app to your device for offline use and a full-screen experience.'}
+                </p>
               </div>
               <InstallButton variant="inline" />
             </div>
+
+            {!isDesktopApp && (
+              <div className="glass p-4 rounded-xl flex items-center justify-between gap-4 mt-3">
+                <div>
+                  <p className="text-sm font-semibold">Focus Flow for Windows</p>
+                  <p className="text-xs text-white/60 mt-0.5">Download the desktop installer (.exe) — works fully offline.</p>
+                </div>
+                {WINDOWS_EXE_URL ? (
+                  <a
+                    href={WINDOWS_EXE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap"
+                  >
+                    <Download size={16} />
+                    <span>Download .exe</span>
+                  </a>
+                ) : (
+                  <span className="flex items-center gap-2 px-4 py-3 rounded-full bg-white/10 border border-white/15 text-white/50 text-sm font-semibold whitespace-nowrap cursor-not-allowed">
+                    <Download size={16} /> Coming soon
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="pt-4 border-t border-white/10 text-center">
