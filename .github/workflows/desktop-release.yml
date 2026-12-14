@@ -17,9 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14 explicitly: macos-latest has repeatedly sat in the macOS
-        # runner queue and been cancelled before a runner was assigned.
-        os: [macos-14, ubuntu-latest, windows-latest]
+        # macos-latest is the only macOS label supported on this account
+        # (pinned macos-14 fails instantly: configuration not supported).
+        # Queue congestion can cancel mac jobs — just re-run in that case.
+        os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
