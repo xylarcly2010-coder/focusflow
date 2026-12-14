@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "focus-flow",
+  "compatibility_date": "2025-09-29",
+  "pages_build_output_dir": "focus-flow/dist",
+  "build_command": "cd focus-flow && npm ci && npm run build"
+}
