@@ -15,6 +15,9 @@
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
   "build": {
     "appId": "dev.xylar.focusflow",
     "productName": "Focus Flow",
@@ -34,7 +37,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
@@ -50,7 +55,9 @@
       "icon": "build/icon.png",
       "artifactName": "FocusFlow-${version}.AppImage",
       "category": "Utility",
-      "target": ["AppImage"]
+      "target": [
+        "AppImage"
+      ]
     },
     "mac": {
       "icon": "build/icon.png",
@@ -59,7 +66,10 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["x64", "arm64"]
+          "arch": [
+            "x64",
+            "arm64"
+          ]
         }
       ]
     },

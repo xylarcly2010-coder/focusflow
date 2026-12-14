@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell } = require('electron')
+const { app, BrowserWindow, shell, ipcMain, autoUpdater } = require('electron')
 const path = require('path')
 
 const APP_DIR = path.join(__dirname, 'app')
@@ -6,7 +6,60 @@ const APP_DIR = path.join(__dirname, 'app')
 // Stable AppUserModelID so Windows groups the taskbar icon correctly.
 app.setAppUserModelId('dev.xylar.focusflow')
 
+// Automatic updates — checks GitHub Releases on every launch, downloads in the
+// background, and installs the new version when the user quits the app.
+// "publish" in package.json points electron-updater at the GitHub release.
+autoUpdater.autoDownload = true
+autoUpdater.autoInstallOnAppQuit = true
+
 let mainWindow = null
+
+// IPC handlers so the Settings "Check for updates" button can drive updates.
+ipcMain.handle('check-for-update', async () => {
+  try {
+    const result = await autoUpdater.checkForUpdates()
+    const version = result?.updateInfo?.version
+    return { ok: true, version, hasUpdate: !!version && version !== app.getVersion() }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('download-update', async () => {
+  try {
+    await autoUpdater.downloadUpdate()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('install-update', async () => {
+  try {
+    autoUpdater.quitAndInstall()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('get-app-version', () => app.getVersion())
+
+// Forward updater events to the renderer so the UI can show a toast.
+function forward(channel, log, toPayload = (info) => info) {
+  autoUpdater.on(channel, (info) => {
+    if (log) console.log(`[update] ${typeof log === 'function' ? log(info) : log}`)
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(`updater:${channel}`, toPayload(info))
+    }
+  })
+}
+
+forward('update-available', 'update available', (i) => ({ version: i?.version }))
+forward('update-not-available', 'already up to date')
+forward('download-progress', (p) => `downloading ${p && p.percent ? p.percent.toFixed(0) : ''}%`, (p) => ({ percent: p?.percent ?? 0 }))
+forward('update-downloaded', 'update downloaded — installs on quit', (i) => ({ version: i?.version }))
+forward('error', null, (e) => ({ message: e?.message ?? String(e) }))
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -47,7 +100,19 @@ function createWindow() {
   })
 }
 
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  createWindow()
+
+  // Check shortly after launch so startup stays snappy.
+  // Skipped in dev (unpackaged app has no app-update.yml).
+  if (app.isPackaged) {
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch((err) =>
+        console.error('[update] check failed:', err.message)
+      )
+    }, 5000)
+  }
+})
 
 app.on('activate', () => {
   // macOS: re-create the window when the dock icon is clicked.

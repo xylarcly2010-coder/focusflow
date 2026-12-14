@@ -45,11 +45,59 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
   const [currentTheme, setCurrentTheme] = useState(() => localStorage.getItem('theme') || 'default')
   const isDark = darkMode ?? false
 
+  // Desktop auto-update state (electron-updater, exposed by preload.js).
+  const [appVersion, setAppVersion] = useState('1.0.0')
+  const [updateState, setUpdateState] = useState('idle') // idle|checking|downloading|ready|uptodate|error
+  const [updatePercent, setUpdatePercent] = useState(0)
+  const [updateError, setUpdateError] = useState('')
+  const desktopUpdates = isDesktopApp ? window.focusflowDesktop?.updates : null
+
+  useEffect(() => {
+    if (!desktopUpdates) return
+    let mounted = true
+    Promise.resolve(window.focusflowDesktop.version).then((v) => {
+      if (mounted && v) setAppVersion(v)
+    })
+    const unsubs = [
+      desktopUpdates.onAvailable?.(() => { if (mounted) setUpdateState('downloading') }),
+      desktopUpdates.onProgress?.((p) => { if (mounted) setUpdatePercent(Math.round(p?.percent ?? 0)) }),
+      desktopUpdates.onDownloaded?.(() => { if (mounted) setUpdateState('ready') }),
+      desktopUpdates.onNotAvailable?.(() => { if (mounted) setUpdateState('uptodate') }),
+      desktopUpdates.onError?.((e) => {
+        if (mounted) {
+          setUpdateState('error')
+          setUpdateError(e?.message ?? 'Update check failed')
+        }
+      }),
+    ]
+    return () => {
+      mounted = false
+      unsubs.forEach((u) => u && u())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     if (onThemeChange) {
       onThemeChange(currentTheme)
     }
   }, [currentTheme, onThemeChange])
+
+  const handleCheckForUpdates = async () => {
+    if (!desktopUpdates || updateState === 'checking' || updateState === 'downloading') return
+    setUpdateError('')
+    setUpdateState('checking')
+    const res = await desktopUpdates.check().catch(() => null)
+    if (!res || !res.ok) {
+      setUpdateState('error')
+      setUpdateError(res?.error ?? 'Could not reach the update server')
+      return
+    }
+    // With autoDownload enabled the download starts by itself; the
+    // updater events flip the state to "ready" when it finishes.
+    setUpdateState(res.hasUpdate ? 'downloading' : 'uptodate')
+  }
+
 
   const handleThemeSelect = (themeId) => {
     setCurrentTheme(themeId)
@@ -146,20 +194,58 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
               <Smartphone size={16} /> App
             </h3>
             {isDesktopApp ? (
-              <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold">Focus Flow for {platform === 'mac' ? 'macOS' : platform === 'linux' ? 'Linux' : 'Windows'}</p>
-                  <p className="text-xs text-white/60 mt-0.5">You are running the desktop app (v1.0.0).</p>
+              <div className="glass p-4 rounded-xl">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">
+                      Focus Flow for {platform === 'mac' ? 'macOS' : platform === 'linux' ? 'Linux' : 'Windows'}
+                    </p>
+                    <p className="text-xs text-white/60 mt-0.5">
+                      {updateState === 'checking'
+                        ? 'Checking for updates…'
+                        : updateState === 'downloading'
+                          ? `Downloading update… ${updatePercent}%`
+                          : updateState === 'ready'
+                            ? 'Update ready — installs the next time you quit.'
+                            : updateState === 'uptodate'
+                              ? `You are on the latest version (v${appVersion}).`
+                              : updateState === 'error'
+                                ? 'Could not check just now — updates stay automatic.'
+                                : `You are running the desktop app (v${appVersion}). Updates are automatic.`}
+                    </p>
+                  </div>
+                  {updateState === 'ready' ? (
+                    <button
+                      onClick={() => window.focusflowDesktop?.updates?.install()}
+                      className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 border border-white/20 transition-all duration-300 whitespace-nowrap shrink-0"
+                    >
+                      <Check size={16} />
+                      <span>Restart to update</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleCheckForUpdates}
+                      disabled={updateState === 'checking' || updateState === 'downloading'}
+                      className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-white/10 border border-white/15 hover:bg-white/15 transition-all duration-300 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                      <Download size={16} />
+                      <span>
+                        {updateState === 'checking' ? 'Checking…' : updateState === 'downloading' ? `${updatePercent}%` : 'Check for updates'}
+                      </span>
+                    </button>
+                  )}
                 </div>
-                <a
-                  href={RELEASES_PAGE_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-white/10 border border-white/15 hover:bg-white/15 transition-all duration-300 whitespace-nowrap"
-                >
-                  <Download size={16} />
-                  <span>Check for updates</span>
-                </a>
+                {updateState === 'downloading' && (
+                  <div className="mt-3 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-300"
+                      style={{ width: `${updatePercent}%` }}
+                    />
+                  </div>
+                )}
+                {updateState === 'error' && updateError && (
+                  <p className="text-[11px] text-rose-300/80 mt-2.5">{updateError} — you can always grab the latest version from the releases page.</p>
+                )}
               </div>
             ) : (
               <>
