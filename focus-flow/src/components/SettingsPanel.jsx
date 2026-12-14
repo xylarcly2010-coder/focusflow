@@ -6,7 +6,11 @@ import { MAX_TIMER_MINUTES, readTimerSettings } from '../lib/storage'
 // Desktop installer download links (GitHub Releases — permanent URLs).
 const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
 const RELEASES_PAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/latest'
-const LINUX_APPIMAGE_URL = ''
+// Native installers for every desktop platform, built by GitHub Actions
+// (.github/workflows/desktop-release.yml) and attached to the v1.0.0 release.
+const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-arm64.dmg'
+const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-x64.dmg'
+const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0.AppImage'
 
 // Rough platform detection so each visitor sees the right install option.
 const platform = (() => {
@@ -179,7 +183,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
             {isDesktopApp ? (
               <div className="glass p-4 rounded-xl flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold">Focus Flow for Windows</p>
+                  <p className="text-sm font-semibold">Focus Flow for {platform === 'mac' ? 'macOS' : platform === 'linux' ? 'Linux' : 'Windows'}</p>
                   <p className="text-xs text-white/60 mt-0.5">You are running the desktop app (v1.0.0).</p>
                 </div>
                 <a
@@ -214,6 +218,41 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <p className="text-[11px] text-white/40 mt-2.5">
                       One-click installer — adds desktop &amp; Start Menu shortcuts. Works fully offline. The installer is
                       unsigned, so SmartScreen may ask you to confirm the first run.
+                    </p>
+                  </div>
+                )}
+
+                {platform === 'mac' && (
+                  <div className="glass p-4 rounded-xl mb-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold">Focus Flow for macOS</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · Apple Silicon &amp; Intel · 96 MB</p>
+                      </div>
+                      <div className="flex flex-col gap-2 shrink-0">
+                        <a
+                          href={MAC_DMG_ARM64_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-full font-semibold text-white text-xs bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap"
+                        >
+                          <Download size={14} />
+                          <span>Apple Silicon</span>
+                        </a>
+                        <a
+                          href={MAC_DMG_X64_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-full font-semibold text-white text-xs bg-white/10 border border-white/15 hover:bg-white/15 transition-all duration-300 whitespace-nowrap"
+                        >
+                          <Download size={14} />
+                          <span>Intel Mac</span>
+                        </a>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-white/40 mt-2.5">
+                      Open the .dmg and drag Focus Flow to Applications. The app is unsigned — the first time you open
+                      it, right-click it and choose <span className="text-white/60">Open</span>.
                     </p>
                   </div>
                 )}
@@ -257,16 +296,16 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                   <InstallButton variant="inline" />
                 </div>
 
-                {(platform === 'mac' || platform === 'linux' || platform === 'other') && (
+                {platform === 'other' && (
                   <p className="text-xs text-white/50 mt-3 leading-relaxed">
-                    Prefer a native app?{' '}
+                    On another desktop OS?{' '}
                     <a
-                      href={WINDOWS_EXE_URL}
+                      href={RELEASES_PAGE_URL}
                       target="_blank"
                       rel="noreferrer"
                       className="underline hover:text-white/80"
                     >
-                      Download Focus Flow for Windows (.exe)
+                      Browse installers for Windows, macOS and Linux
                     </a>
                   </p>
                 )}

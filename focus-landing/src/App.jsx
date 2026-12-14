@@ -15,11 +15,17 @@ import {
   Users,
   Globe,
   Download,
-  Monitor
+  Monitor,
+  Apple,
+  Package
 } from 'lucide-react'
 
-// Native Windows installer (GitHub Releases — permanent URL).
+// Native installers for every desktop platform, built by GitHub Actions and
+// attached to the GitHub release (permanent URLs).
 const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
+const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-arm64.dmg'
+const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-x64.dmg'
+const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0.AppImage'
 
 const getPlatform = () => {
   const ua = navigator.userAgent
@@ -509,19 +515,20 @@ export default function LandingPage() {
               Get FocusFlow <span className="text-indigo-500">Everywhere</span>
             </h2>
             <p className="text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-              Use it in your browser on any device, or install the native Windows app — free and offline-capable either way.
+              Native apps for Windows, macOS and Linux — plus the web app on every device. Free and offline-capable either way.
             </p>
           </div>
-          <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
             <Reveal>
               <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 text-center flex flex-col">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
                   <Globe size={26} className="text-white" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Web App</h3>
-                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6 flex-1">
-                  Works on every platform — Windows, macOS, Linux, Android and iOS. Install it as an app right from your browser (Settings → Install).
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Every platform, including Android &amp; iOS. Install it as an app right from your browser (Settings → Install).
                 </p>
+                <p className="text-xs text-slate-400 mb-6">Any device with a browser</p>
                 <button
                   onClick={handleCTAClick}
                   className="w-full px-6 py-3 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2"
@@ -531,25 +538,84 @@ export default function LandingPage() {
                 </button>
               </div>
             </Reveal>
-            <Reveal delay={90}>
-              <div className="h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 border border-indigo-500/40 text-center flex flex-col">
-                <div className="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
-                  Native
-                </div>
+            <Reveal delay={60}>
+              <div className={`h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center flex flex-col border ${platform === 'windows' ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'}`}>
+                {platform === 'windows' && (
+                  <div className="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
+                    You
+                  </div>
+                )}
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
                   <Monitor size={26} className="text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Windows App</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Windows</h3>
                 <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
-                  Native desktop app with a one-click installer, Start Menu &amp; desktop shortcuts. Works fully offline.
+                  One-click installer with Start Menu &amp; desktop shortcuts. Works fully offline.
                 </p>
-                <p className="text-xs text-slate-400 mb-6">v1.0.0 · 78 MB · Windows 10/11 (64-bit)</p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · 78 MB · .exe · 64-bit</p>
                 <a
                   href={WINDOWS_EXE_URL}
                   className="group sheen w-full px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
                 >
                   <Download size={16} />
-                  <span>Download for Windows</span>
+                  <span>Download .exe</span>
+                </a>
+              </div>
+            </Reveal>
+            <Reveal delay={120}>
+              <div className={`h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center flex flex-col border ${platform === 'mac' ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'}`}>
+                {platform === 'mac' && (
+                  <div className="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
+                    You
+                  </div>
+                )}
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Apple size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">macOS</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Drag to Applications from the .dmg. Apple Silicon and Intel supported.
+                </p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · .dmg · 96 MB</p>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={MAC_DMG_ARM64_URL}
+                    className="group sheen w-full px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                  >
+                    <Download size={15} />
+                    <span>Apple Silicon</span>
+                  </a>
+                  <a
+                    href={MAC_DMG_X64_URL}
+                    className="w-full px-6 py-2.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all duration-300 flex items-center justify-center gap-2"
+                  >
+                    <Download size={15} />
+                    <span>Intel Mac</span>
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delay={180}>
+              <div className={`h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center flex flex-col border ${platform === 'linux' ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'}`}>
+                {platform === 'linux' && (
+                  <div className="absolute top-4 right-4 text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
+                    You
+                  </div>
+                )}
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Package size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Linux</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Portable AppImage — make it executable and run. No installation needed.
+                </p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · AppImage · 64-bit</p>
+                <a
+                  href={LINUX_APPIMAGE_URL}
+                  className="group sheen w-full px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                >
+                  <Download size={16} />
+                  <span>Download .AppImage</span>
                 </a>
               </div>
             </Reveal>
@@ -578,7 +644,7 @@ export default function LandingPage() {
                 <li><a href="#features" className="hover:text-indigo-500 transition-colors">Features</a></li>
                 <li><a href="#about" className="hover:text-indigo-500 transition-colors">How It Works</a></li>
                 <li><a href="#stats" className="hover:text-indigo-500 transition-colors">Stats</a></li>
-                <li><a href={WINDOWS_EXE_URL} className="hover:text-indigo-500 transition-colors">Download for Windows</a></li>
+                <li><a href="#download" className="hover:text-indigo-500 transition-colors">Download</a></li>
                 <li><a href="https://focus-flow.xylarcly2010.workers.dev" target="_blank" rel="noopener noreferrer" className="ext-link hover:text-indigo-500 transition-colors">Get Started <span className="ext-arrow">↗</span></a></li>
               </ul>
             </div>

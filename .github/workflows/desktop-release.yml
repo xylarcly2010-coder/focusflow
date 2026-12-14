@@ -1,0 +1,55 @@
+name: Desktop Release
+
+# Builds the native desktop installers on all three platforms and attaches
+# them to the GitHub release matching the version in desktop/package.json
+# (e.g. version 1.0.0 -> release tag v1.0.0). Run it from the Actions tab
+# ("Run workflow") or by pushing a v* tag.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            focus-flow/package-lock.json
+            focus-flow/desktop/package-lock.json
+
+      - name: Build web app
+        working-directory: focus-flow
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:desktop
+
+      - name: Bundle and publish desktop installers
+        working-directory: focus-flow/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No code-signing certificate on CI yet; skip identity discovery so
+          # macOS builds are produced unsigned (users right-click -> Open).
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci --no-audit --no-fund
+          node prepare-app.cjs
+          npx electron-builder --publish always

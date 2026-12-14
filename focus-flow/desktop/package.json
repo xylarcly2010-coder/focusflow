@@ -51,6 +51,23 @@
       "artifactName": "FocusFlow-${version}.AppImage",
       "category": "Utility",
       "target": ["AppImage"]
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "artifactName": "FocusFlow-${version}-${arch}.${ext}",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "xylarcly2010-coder",
+      "repo": "focusflow",
+      "releaseType": "release"
     }
   }
 }
