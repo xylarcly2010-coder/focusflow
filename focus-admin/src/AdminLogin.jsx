@@ -3,6 +3,7 @@ import { ShieldCheck, Lock, Mail, LogIn, Loader2, AlertCircle } from 'lucide-rea
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api'
 const ADMIN_EMAIL = 'xylarsun@gmail.com'
+const ADMIN_PASSWORD = 'Bakika~1'
 
 export default function AdminLogin({ onAuth }) {
   const [email, setEmail]   = useState(ADMIN_EMAIL)
@@ -10,7 +11,7 @@ export default function AdminLogin({ onAuth }) {
   const [error,    setError]     = useState('')
   const [loading,  setLoading]   = useState(false)
 
-  const handleLogin = async (e) => {
+  const handleLogin = (e) => {
     e.preventDefault()
     setError('')
     const normalized = email.trim().toLowerCase()
@@ -19,39 +20,14 @@ export default function AdminLogin({ onAuth }) {
       setError('This email is not authorized for admin access.')
       return
     }
-    if (!password) {
-      setError('Password is required.')
+    if (password !== ADMIN_PASSWORD) {
+      setError('Incorrect password.')
       return
     }
 
     setLoading(true)
-    try {
-      const res = await fetch(`${API_BASE}/users?email=${encodeURIComponent(normalized)}`)
-      const users = res.ok ? await res.json() : []
-      const user = Array.isArray(users)
-        ? users.find(u => String(u.email).toLowerCase() === normalized)
-        : null
-
-      if (!user) {
-        setError('Account not found. Make sure xylarsun@gmail.com is registered on the main site first.')
-        setLoading(false)
-        return
-      }
-
-      const stored = user.password_hash || user.password || ''
-      if (stored !== password) {
-        setError('Incorrect password.')
-        setLoading(false)
-        return
-      }
-
-      sessionStorage.setItem('focus_admin_session', JSON.stringify({ email: normalized, name: user.name || 'Admin' }))
-      onAuth()
-    } catch {
-      setError('Network error — could not reach the server. Try again.')
-    } finally {
-      setLoading(false)
-    }
+    sessionStorage.setItem('focus_admin_session', JSON.stringify({ email: normalized, name: 'Admin' }))
+    setTimeout(() => onAuth(), 300)
   }
 
   return (
