@@ -14,8 +14,10 @@ import {
   Sun,
   Loader2,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  LogOut
 } from 'lucide-react'
+import AdminLogin from './AdminLogin'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
@@ -42,6 +44,24 @@ const Toast = ({ message, type, onClose }) => (
 )
 
 export default function AdminApp() {
+  // --- auth state ---
+  const [authed, setAuthed] = useState(() => {
+    try { return !!sessionStorage.getItem('focus_admin_session') } catch { return false }
+  })
+  const [adminUser, setAdminUser] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('focus_admin_session')) || null } catch { return null }
+  })
+  const handleAuth = () => {
+    try { setAdminUser(JSON.parse(sessionStorage.getItem('focus_admin_session'))) } catch { /* noop */ }
+    setAuthed(true)
+  }
+  const handleLogout = () => {
+    sessionStorage.removeItem('focus_admin_session')
+    setAuthed(false)
+    setAdminUser(null)
+  }
+
+  // --- dashboard state ---
   const [activeTab, setActiveTab] = useState('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [siteConfig, setSiteConfig] = useState({
@@ -168,6 +188,11 @@ export default function AdminApp() {
     { id: 'settings', icon: Settings, label: 'Settings' },
   ]
 
+  // --- conditional: show login screen if not authenticated ---
+  if (!authed) {
+    return <AdminLogin onAuth={handleAuth} />
+  }
+
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans text-gray-900">
       {/* Mobile sidebar backdrop */}
@@ -211,12 +236,23 @@ export default function AdminApp() {
         </nav>
 
         <div className="p-6 border-t border-slate-800">
-          <div className="bg-slate-800 rounded-xl p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center font-bold text-indigo-400">A</div>
-            <div>
-              <p className="text-sm font-bold">Admin User</p>
-              <p className="text-xs text-slate-500">Root Access</p>
+          <div className="bg-slate-800 rounded-xl p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center font-bold text-indigo-400 text-sm">
+                {(adminUser?.email || 'A').charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-white truncate">{adminUser?.email || 'Admin'}</p>
+                <p className="text-[10px] text-slate-500">Root Access</p>
+              </div>
             </div>
+            <button
+              onClick={handleLogout}
+              className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+            >
+              <LogOut size={14} />
+              Sign out
+            </button>
           </div>
         </div>
       </aside>
