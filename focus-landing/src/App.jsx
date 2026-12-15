@@ -26,6 +26,9 @@ const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/release
 const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-arm64.dmg'
 const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-x64.dmg'
 const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0.AppImage'
+const ANDROID_APK_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.apk'
+const ANDROID_AAB_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.aab'
+const IOS_IPA_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-iOS-1.0.0.ipa'
 
 const getPlatform = () => {
   const ua = navigator.userAgent
@@ -515,10 +518,10 @@ export default function LandingPage() {
               Get FocusFlow <span className="text-indigo-500">Everywhere</span>
             </h2>
             <p className="text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-              Native apps for Windows, macOS and Linux — plus the web app on every device. Free and offline-capable either way.
+              Native apps for Windows, macOS, Linux, Android, and iOS — plus the web app on every device. Free and offline-capable either way.
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
             <Reveal>
               <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 text-center flex flex-col">
                 <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
@@ -616,6 +619,53 @@ export default function LandingPage() {
                 >
                   <Download size={16} />
                   <span>Download .AppImage</span>
+                </a>
+              </div>
+            </Reveal>
+            <Reveal delay={240}>
+              <div className={`h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center flex flex-col border ${platform === 'mobile' ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'}`}>
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Zap size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Android</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Native Android app (APK). Works fully offline. Sideload to your device.
+                </p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · APK · 50 MB</p>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={ANDROID_APK_URL}
+                    className="group sheen w-full px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                  >
+                    <Download size={15} />
+                    <span>Download APK</span>
+                  </a>
+                  <a
+                    href={ANDROID_AAB_URL}
+                    className="w-full px-6 py-2.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all duration-300 flex items-center justify-center gap-2"
+                  >
+                    <Download size={15} />
+                    <span>Download AAB</span>
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delay={300}>
+              <div className={`h-full relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center flex flex-col border ${platform === 'mobile' ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'}`}>
+                <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                  <Apple size={26} className="text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">iOS</h3>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-1 flex-1">
+                  Native iOS app (IPA). Install via TestFlight or Apple Configurator.
+                </p>
+                <p className="text-xs text-slate-400 mb-6">v1.0.0 · .ipa · 55 MB</p>
+                <a
+                  href={IOS_IPA_URL}
+                  className="group sheen w-full px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                >
+                  <Download size={16} />
+                  <span>Download .ipa</span>
                 </a>
               </div>
             </Reveal>

@@ -10,10 +10,18 @@ const RELEASES_PAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/relea
 const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-arm64.dmg'
 const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-x64.dmg'
 const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0.AppImage'
+// Mobile app download links (GitHub Releases — permanent URLs).
+const ANDROID_APK_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.apk'
+const ANDROID_AAB_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.aab'
+const IOS_IPA_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-iOS-1.0.0.ipa'
 
 // Rough platform detection so each visitor sees the right install option.
 const platform = (() => {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const isAndroid = /Android/i.test(ua)
+  const isIOS = /iPhone|iPad|iPod/i.test(ua)
+  if (isAndroid) return 'android'
+  if (isIOS) return 'ios'
   if (/iPhone|iPad|iPod|Android/i.test(ua)) return 'mobile'
   if (/Windows NT/i.test(ua)) return 'windows'
   if (/Mac OS X|Macintosh/i.test(ua)) return 'mac'
@@ -327,6 +335,48 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     </div>
                     <p className="text-[11px] text-white/40 mt-2.5">
                       Make it executable (<code className="text-white/60">chmod +x</code>) and run — no installation needed.
+                    </p>
+                  </div>
+                )}
+                {/* Android app download */}
+                {platform === 'android' && (
+                  <div className="glass p-4 rounded-xl mb-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold">Focus Flow for Android</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · APK · 50 MB</p>
+                      </div>
+                      <div className="flex flex-col gap-2 shrink-0">
+                        <a href={ANDROID_APK_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
+                          <Download size={16} />
+                          <span>APK</span>
+                        </a>
+                        <a href={ANDROID_AAB_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
+                          <Download size={16} />
+                          <span>AAB</span>
+                        </a>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-white/40 mt-2.5">
+                      Install via “Files” or share to Google Play for sideloading. The app is unsigned; enable “Install unknown apps” if needed.
+                    </p>
+                  </div>
+                )}
+                {/* iOS app download */}
+                {platform === 'ios' && (
+                  <div className="glass p-4 rounded-xl mb-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-semibold">Focus Flow for iOS</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · ipa · 55 MB</p>
+                      </div>
+                      <a href={IOS_IPA_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
+                        <Download size={16} />
+                        <span>Download ipa</span>
+                      </a>
+                    </div>
+                    <p className="text-[11px] text-white/40 mt-2.5">
+                      Install via TestFlight or side‑load with Apple Configurator. The app is unsigned; you’ll need to re‑sign with your Apple ID.
                     </p>
                   </div>
                 )}

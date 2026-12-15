@@ -1,0 +1,6 @@
+{
+  "appId": "com.focusflow.app",
+  "appName": "Focus Flow",
+  "webDir": "dist",
+  "backgroundColor": "#1e1b4b"
+}

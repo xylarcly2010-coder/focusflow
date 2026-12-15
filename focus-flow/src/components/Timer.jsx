@@ -55,6 +55,10 @@ export default function Timer() {
   const [isActive, setIsActive] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => readJSON('soundEnabled', true))
   const [sessionStartTime, setSessionStartTime] = useState(null)
+  // Timestamp (ms) when the running countdown hits zero. The tick derives the
+  // display from wall-clock time, so backgrounded tabs or mobile WebViews that
+  // freeze intervals can never drift or lose time.
+  const [deadline, setDeadline] = useState(null)
   const [activeTask, setActiveTask] = useState(null)
   const [dailyVerse] = useState(getTodaysVerse)
 
@@ -101,12 +105,27 @@ export default function Timer() {
     writeJSON('soundEnabled', soundEnabled)
   }, [soundEnabled])
 
+  // Two short tones synthesized locally, so the chime works offline and in
+  // mobile WebViews with no network access.
   const playChime = () => {
     try {
-      const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3')
-      audio.volume = 0.6
-      const playing = audio.play()
-      if (playing && typeof playing.catch === 'function') playing.catch(() => {})
+      const Ctx = window.AudioContext || window.webkitAudioContext
+      const ctx = new Ctx()
+      const now = ctx.currentTime
+      const tones = [1046.5, 1567.98] // C6, G6
+      tones.forEach((freq, i) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.value = freq
+        gain.gain.setValueAtTime(0.0001, now + i * 0.18)
+        gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.18 + 0.03)
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.18 + 0.55)
+        osc.connect(gain).connect(ctx.destination)
+        osc.start(now + i * 0.18)
+        osc.stop(now + i * 0.18 + 0.6)
+      })
+      setTimeout(() => ctx.close().catch(() => {}), 2000)
     } catch {
       // Audio is a nicety; never let it break a finished session.
     }
@@ -167,25 +186,34 @@ export default function Timer() {
 
     setIsActive(false)
     setSessionStartTime(null)
+    setDeadline(null)
     setTimeLeft(minutesToSeconds(timerSettings[mode]))
 
     if (completedNaturally && soundEnabled) playChime()
   }
 
-  // Tick only while running.
+  // Tick only while running, deriving the remaining time from the deadline so
+  // frozen/throttled intervals (background tabs, mobile WebViews) can't drift.
   useEffect(() => {
-    if (!isActive) return
-    const interval = setInterval(() => {
-      setTimeLeft((t) => (t > 0 ? t - 1 : 0))
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [isActive])
+    if (!isActive || !deadline) return
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      setTimeLeft((t) => (t === remaining ? t : remaining))
+    }
+    tick()
+    const interval = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [isActive, deadline])
 
   // Finish exactly once when the countdown reaches zero.
   useEffect(() => {
-    if (isActive && timeLeft <= 0) endSession(true)
+    if (isActive && deadline && timeLeft <= 0) endSession(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActive, timeLeft])
+  }, [isActive, deadline, timeLeft])
 
   useEffect(() => {
     document.title = `${formatTimerText(timeLeft)} - ${mode}`
@@ -193,16 +221,23 @@ export default function Timer() {
 
   const toggle = () => {
     if (isActive) {
-      // Pausing records the partial session.
+      // Pausing records the partial session and keeps the exact remainder.
       recordSession(false)
+      const remaining = deadline
+        ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+        : timeLeft
       setSessionStartTime(null)
       setIsActive(false)
+      setDeadline(null)
+      setTimeLeft(remaining)
       return
     }
 
     const duration = minutesToSeconds(timerSettings[mode])
-    setTimeLeft(timeLeft <= 0 ? duration : timeLeft)
+    const base = timeLeft <= 0 ? duration : timeLeft
+    setTimeLeft(base)
     setSessionStartTime(Date.now())
+    setDeadline(Date.now() + base * 1000)
     setIsActive(true)
   }
 
@@ -210,6 +245,7 @@ export default function Timer() {
     if (isActive) recordSession(false)
     setIsActive(false)
     setSessionStartTime(null)
+    setDeadline(null)
     setTimeLeft(minutesToSeconds(timerSettings[mode]))
   }
 
@@ -219,6 +255,7 @@ export default function Timer() {
     if (nextMode === mode) {
       if (!isActive) {
         setSessionStartTime(null)
+        setDeadline(null)
         setTimeLeft(minutesToSeconds(timerSettings[nextMode]))
       }
       return
@@ -226,6 +263,7 @@ export default function Timer() {
 
     if (isActive) endSession(false)
     setMode(nextMode)
+    setDeadline(null)
     setTimeLeft(minutesToSeconds(timerSettings[nextMode]))
   }
 
