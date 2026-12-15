@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Monitor, Check, Palette, Smartphone, Download } from 'lucide-react'
 import InstallButton from './InstallButton'
 
@@ -59,6 +59,16 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
   const [updatePercent, setUpdatePercent] = useState(0)
   const [updateError, setUpdateError] = useState('')
   const desktopUpdates = isDesktopApp ? window.focusflowDesktop?.updates : null
+  const progressBarRef = useRef(null)
+
+  // Drive the download-progress bar width via a CSS custom property so the
+  // markup carries no inline style attributes (strict CSP: no 'unsafe-inline'
+  // in style-src). The width itself is computed by .progress-fill in index.css.
+  useEffect(() => {
+    if (progressBarRef.current) {
+      progressBarRef.current.style.setProperty('--progress', updatePercent)
+    }
+  }, [updatePercent])
 
   useEffect(() => {
     if (!desktopUpdates) return
@@ -245,10 +255,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                 </div>
                 {updateState === 'downloading' && (
                   <div className="mt-3 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-300"
-                      style={{ width: `${updatePercent}%` }}
-                    />
+                    <div ref={progressBarRef} className="progress-fill h-full bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-300" />
                   </div>
                 )}
                 {updateState === 'error' && updateError && (

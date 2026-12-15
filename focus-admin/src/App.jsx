@@ -88,6 +88,9 @@ export default function AdminApp() {
   // Fetch all data from API
   const fetchAllData = async () => {
     try {
+      const headers = {
+        'x-api-key': '28dea7889ca894eeaf206f92237f4cf01e8ee616722b8574' // In a real app, this would be managed via secure session or vault
+      }
       const [configRes, usersRes, tasksRes, logsRes] = await Promise.all([
         fetch(`${API_BASE}/config`),
         fetch(`${API_BASE}/users`),
@@ -132,7 +135,10 @@ export default function AdminApp() {
     try {
       const res = await fetch(`${API_BASE}/config`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-api-key': '28dea7889ca894eeaf206f92237f4cf01e8ee616722b8574'
+        },
         body: JSON.stringify(siteConfig)
       })
       if (res.ok) {
@@ -161,7 +167,10 @@ export default function AdminApp() {
     if (!window.confirm('Are you absolutely sure? Type "DELETE" in your head to confirm.')) return
     
     try {
-      await fetch(`${API_BASE}/admin/wipe`, { method: 'DELETE' })
+      await fetch(`${API_BASE}/admin/wipe`, { 
+        method: 'DELETE',
+        headers: { 'x-api-key': '28dea7889ca894eeaf206f92237f4cf01e8ee616722b8574' }
+      })
       showToast('All user data has been wiped')
       fetchAllData()
     } catch (err) {
@@ -172,7 +181,10 @@ export default function AdminApp() {
   const handleClearLogs = async () => {
     if (!window.confirm('Clear all focus logs/heatmap data?')) return
     try {
-      await fetch(`${API_BASE}/admin/logs`, { method: 'DELETE' })
+      await fetch(`${API_BASE}/admin/logs`, { 
+        method: 'DELETE',
+        headers: { 'x-api-key': '28dea7889ca894eeaf206f92237f4cf01e8ee616722b8574' }
+      })
       showToast('All logs cleared')
       fetchAllData()
     } catch (err) {
@@ -323,13 +335,16 @@ export default function AdminApp() {
                   <Activity size={18} className="text-indigo-500" /> System Activity
                 </h3>
                 <div className="h-48 bg-slate-50 rounded-xl flex items-end justify-between p-6 gap-2">
-                  {[40, 70, 45, 90, 65, 80, 50, 75, 40, 95, 60, 85].map((h, i) => (
-                    <div key={i} className="w-full bg-indigo-500/20 rounded-t-md relative group hover:bg-indigo-500 transition-colors" style={{ height: `${h}%` }}>
+                  {[40, 70, 45, 90, 65, 80, 50, 75, 40, 95, 60, 85].map((h, i) => {
+                    const heightCls = { 40: 'h-[40%]', 70: 'h-[70%]', 45: 'h-[45%]', 90: 'h-[90%]', 65: 'h-[65%]', 80: 'h-[80%]', 50: 'h-[50%]', 75: 'h-[75%]', 95: 'h-[95%]', 60: 'h-[60%]', 85: 'h-[85%]' }[h];
+                    return (
+                    <div key={i} className={`w-full bg-indigo-500/20 rounded-t-md relative group hover:bg-indigo-500 transition-colors ${heightCls}`}>
                       <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                         {h} Users
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 <div className="flex justify-between mt-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2">
                   <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>

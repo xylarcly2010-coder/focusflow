@@ -355,7 +355,12 @@ export default function Timer() {
             {/* Subtle animated sparkles around the verse */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex gap-8 pointer-events-none">
               {[1,2,3,4].map((i) => (
-                <div key={i} className="w-1.5 h-1.5 bg-amber-400/30 rounded-full animate-pulse" style={{ animationDelay: `${i * 0.3}s` }} />
+                <div key={i} className={`w-1.5 h-1.5 bg-amber-400/30 rounded-full animate-pulse ${
+                  i === 1 ? '[animation-delay:0.3s]' :
+                  i === 2 ? '[animation-delay:0.6s]' :
+                  i === 3 ? '[animation-delay:0.9s]' :
+                  '[animation-delay:1.2s]'
+                }`} />
               ))}
             </div>
           </div>

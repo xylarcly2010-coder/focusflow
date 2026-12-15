@@ -269,11 +269,10 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
               <button
                 key={t.id}
                 onClick={() => handleThemeSelect(t.id)}
-                className={`relative w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center ${
+                className={`relative w-7 h-7 rounded-full ${!darkMode && t.lightBg ? t.lightBg : t.bg} shadow-md transition-all duration-300 hover:scale-110 flex items-center justify-center cursor-pointer touch-manipulation ${
                   selectedTheme === t.id ? `ring-2 ring-offset-2 ring-offset-slate-900 ${t.ring} scale-110` : 'opacity-70 hover:opacity-100'
                 }`}
                 aria-label={`Select ${t.name} theme`}
-                style={{ cursor: 'pointer', touchAction: 'manipulation' }}
               >
                 <span className="absolute inset-3 cursor-pointer" aria-hidden="true" />
                 {selectedTheme === t.id && (
@@ -305,7 +304,12 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           {/* Subtle animated sparkles around the verse */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex gap-8 pointer-events-none">
             {[1,2,3,4].map((i) => (
-              <div key={i} className="w-1.5 h-1.5 bg-amber-400/30 rounded-full animate-pulse" style={{ animationDelay: `${i * 0.3}s` }} />
+              <div key={i} className={`w-1.5 h-1.5 bg-amber-400/30 rounded-full animate-pulse ${
+                i === 1 ? '[animation-delay:0.3s]' : 
+                i === 2 ? '[animation-delay:0.6s]' : 
+                i === 3 ? '[animation-delay:0.9s]' : 
+                '[animation-delay:1.2s]'
+              }`} />
             ))}
           </div>
         </div>
@@ -472,7 +476,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
 
       {/* Animated background elements */}
       <div className="absolute top-0 left-1/4 w-64 h-64 bg-purple-500/20 rounded-full blur-[100px] -translate-y-1/2 animate-pulse" />
-      <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-pink-500/20 rounded-full blur-[100px] translate-y-1/2 animate-pulse" style={{ animationDelay: '2s' }} />
+      <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-pink-500/20 rounded-full blur-[100px] translate-y-1/2 animate-pulse [animation-delay:2s]" />
 
       {/* Success Toast Notification */}
       {showSuccessToast && (
@@ -495,7 +499,7 @@ export default function Auth({ onAuth, onThemeChange, darkMode }) {
           </div>
           {/* Progress bar animation */}
           <div className="absolute bottom-0 left-0 right-0 h-1 bg-green-500/50 rounded-b-xl overflow-hidden mt-2">
-            <div className="h-full bg-green-400 animate-toast-progress" style={{ animationDuration: '2.5s' }} />
+            <div className="h-full bg-green-400 animate-toast-progress [animation-duration:2.5s]" />
           </div>
         </div>
       )}

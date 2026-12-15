@@ -198,7 +198,7 @@ export default function LandingPage() {
         {/* Background animations */}
         <div className="absolute inset-0 -z-10">
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-[128px] animate-pulse" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-[128px] animate-pulse" style={{ animationDelay: '2s' }} />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-[128px] animate-pulse [animation-delay:2s]" />
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-indigo-500/5 to-purple-500/5 rounded-full blur-[200px]" />
         </div>
 
@@ -302,9 +302,10 @@ export default function LandingPage() {
 
                 <div className="absolute bottom-8 -left-8 w-56 h-48 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-4 animate-float delay-1000">
                   <div className="grid grid-cols-7 gap-1">
-                    {[0,1,2,3,4,1,0].map((v, i) => (
-                      <div key={i} className="aspect-square rounded bg-green-500/20" style={{ opacity: v * 0.25 }} />
-                    ))}
+                    {[0,1,2,3,4,1,0].map((v, i) => {
+                      const opacityCls = ['opacity-0','opacity-25','opacity-50','opacity-75','opacity-100','opacity-25','opacity-0'][v];
+                      return <div key={i} className={`aspect-square rounded bg-green-500/20 ${opacityCls}`} />;
+                    })}
                   </div>
                   <p className="text-xs text-slate-500 mt-2 text-center">Weekly Heatmap</p>
                 </div>
@@ -384,7 +385,7 @@ export default function LandingPage() {
         {/* Scroll indicator */}
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
           <div className="w-6 h-10 border-2 border-slate-300 dark:border-slate-600 rounded-full flex justify-center pt-2">
-            <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDuration: '1.5s' }} />
+            <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-duration:1.5s]" />
           </div>
         </div>
       </section>
@@ -737,6 +738,7 @@ function Reveal({ children, delay = 0, className = '' }) {
   React.useEffect(() => {
     const el = ref.current
     if (!el) return
+    el.style.setProperty('--reveal-delay', `${delay}ms`)
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -748,13 +750,12 @@ function Reveal({ children, delay = 0, className = '' }) {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [delay])
 
   return (
     <div
       ref={ref}
       className={`reveal ${visible ? 'reveal-visible' : ''} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
     </div>

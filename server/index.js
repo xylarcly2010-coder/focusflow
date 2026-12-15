@@ -68,7 +68,19 @@ function cacheKey(prompt, aspectRatio, duration, sceneIndex = 0) {
     .slice(0, 16);
 }
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || "*")
+// Security: never default to "*". Allowlist the published Focus Flow apps;
+// operators can extend via the ALLOWED_ORIGINS env var.
+const DEFAULT_ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:8787",
+  "https://focus-flow.xylarcly2010.workers.dev",
+  "https://focus-landing.xylarcly2010.workers.dev",
+  "https://focus-admin.xylarcly2010.workers.dev"
+];
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS || DEFAULT_ALLOWED_ORIGINS.join(",")
+)
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -82,6 +94,25 @@ app.use(
 );
 app.use(express.json({ limit: "1mb" }));
 app.use("/generated", express.static(path.join(ROOT, "generated")));
+
+// Security: API Key Authentication Middleware
+const API_KEY_HEADER = "X-API-Key";
+const VALID_API_KEYS = process.env.API_KEYS ? process.env.API_KEYS.split(",").map(k => k.trim()).filter(Boolean) : [];
+
+function requireApiKey(req, res, next) {
+  // Node lowercases incoming header names; normalize to keep lookups reliable.
+  const apiKey = req.headers[API_KEY_HEADER.toLowerCase()];
+  
+  if (!apiKey) {
+    return res.status(401).json({ error: "Missing API key" });
+  }
+  
+  if (!VALID_API_KEYS.includes(apiKey)) {
+    return res.status(403).json({ error: "Invalid API key" });
+  }
+  
+  next();
+}
 
 function errorStatus(message) {
   if (/GEMINI_API_KEY|Gemini/i.test(message)) return 500;
@@ -331,14 +362,14 @@ async function generateVideoRoute(req, res) {
   }
 }
 
-app.post("/api/generate-video", generateVideoRoute);
-app.post("/api/video/generate", generateVideoRoute);
+app.post("/api/generate-video", requireApiKey, generateVideoRoute);
+app.post("/api/video/generate", requireApiKey, generateVideoRoute);
 
 /**
  * /api/generate — Compatible endpoint matching Python adapter API
  * Returns: { media: { id, name, scene, duration, type, prompt, src, audio_url }, progress, stage }
  */
-app.post("/api/generate", async (req, res) => {
+app.post("/api/generate", requireApiKey, async (req, res) => {
   const requestId = randomUUID();
   const startedAt = Date.now();
   const log = (message) => console.log(`[generate-compat ${requestId}] ${message}`);
@@ -439,7 +470,7 @@ app.post("/api/generate", async (req, res) => {
  * Speech recognition runs in the Python adapter (faster-whisper). This route
  * forwards the audio there - it never invents captions.
  */
-app.post("/api/transcribe", async (req, res) => {
+app.post("/api/transcribe", requireApiKey, async (req, res) => {
   const requestId = randomUUID();
   const log = (message) => console.log(`[transcribe-compat ${requestId}] ${message}`);
 
@@ -453,6 +484,12 @@ app.post("/api/transcribe", async (req, res) => {
     log(`transcribe audio: ${audioUrl}`);
 
     const adapterUrl = (process.env.VSTUDIO_ADAPTER_URL || "http://localhost:8000").replace(/\/$/, "");
+    
+    // Security: Validate adapter URL to prevent SSRF
+    if (!isValidUrl(adapterUrl)) {
+      throw new Error('Invalid VStudio adapter URL: only localhost and internal HTTP endpoints are allowed');
+    }
+    
     let adapterResponse;
     try {
       adapterResponse = await fetch(`${adapterUrl}/api/transcribe`, {
@@ -486,7 +523,7 @@ app.post("/api/transcribe", async (req, res) => {
  * Receives full project state from frontend, renders final video with captions and audio
  * Returns: { video_url, progress, stage }
  */
-app.post("/api/export", async (req, res) => {
+app.post("/api/export", requireApiKey, async (req, res) => {
   const requestId = randomUUID();
   const log = (message) => console.log(`[export-compat ${requestId}] ${message}`);
 
@@ -805,7 +842,26 @@ async function mixAudioTracks(audioTracks, totalDuration, requestId) {
 }
 
 /** Cache audio locally */
+// Security: Validate URLs to prevent SSRF attacks
+function isValidUrl(url) {
+  try {
+    const parsed = new URL(url);
+    // Only allow HTTPS and specific HTTP endpoints for internal services
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && 
+        (parsed.hostname === 'localhost' || 
+         parsed.hostname === '127.0.0.1' ||
+         parsed.hostname.endsWith('.internal'))) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 async function cacheAudioLocally(fileName, remoteUrl) {
+  if (!isValidUrl(remoteUrl)) {
+    throw new Error('Invalid URL: only HTTPS and localhost/internal HTTP endpoints are allowed');
+  }
   await ensureDir();
   const response = await fetch(remoteUrl);
   if (!response.ok) throw new Error(`audio download returned ${response.status}`);
@@ -815,7 +871,8 @@ async function cacheAudioLocally(fileName, remoteUrl) {
   return localPath;
 }
 
-app.use(express.static(ROOT));
+// Security: DO NOT expose entire project root; only serve specific public directories
+app.use(express.static(path.join(ROOT, "public")));
 
 app.listen(PORT, () => {
   console.log(`Cutline Studio free AI backend running at http://localhost:${PORT}`);

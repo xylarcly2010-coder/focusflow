@@ -166,8 +166,9 @@ export default function CalendarView() {
                   focusSessions.map((session) => (
                     <div key={session.id} className={`glass p-4 rounded-xl animate-slide-up ${session.completed ? '' : 'border-l-2 border-amber-500/50'}`}>
                       <div className="flex items-start gap-3">
-                        <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
-                             style={{ backgroundColor: session.completed ? 'rgba(34, 197, 94, 0.2)' : 'rgba(234, 179, 8, 0.2)' }}>
+                        <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
+                             session.completed ? 'bg-green-500/20' : 'bg-amber-500/20'
+                           }`}>
                           {session.completed ? (
                             <CheckCircle size={18} className="text-green-500" />
                           ) : (

@@ -393,3 +393,9 @@ body {
   animation: toastProgress 2.5s linear forwards;
   transform-origin: left center;
 }
+
+/* Download-progress bar: width driven by --progress set via JS
+   (el.style.setProperty), keeping markup free of inline style attrs. */
+.progress-fill {
+  width: calc(var(--progress, 0) * 1%);
+}
