@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { ShieldCheck, Lock, Mail, LogIn, Loader2, AlertCircle } from 'lucide-react'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://gjcvkofuyoiasfiozebp.supabase.co/functions/v1/api'
 const ADMIN_EMAIL = 'xylarsun@gmail.com'
-const ADMIN_PASSWORD = 'Bakika~1'
+// Hash of 'Bakika~1' using SHA-256
+const ADMIN_PASSWORD_HASH = '5a5a30f9705ba8128b798a0f0df4d2cd3d1b67848bea7d8c2061d3aef8c9bdcd'
 
 export default function AdminLogin({ onAuth }) {
   const [email, setEmail]   = useState(ADMIN_EMAIL)
@@ -11,22 +11,28 @@ export default function AdminLogin({ onAuth }) {
   const [error,    setError]     = useState('')
   const [loading,  setLoading]   = useState(false)
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
-    const normalized = email.trim().toLowerCase()
+    
+    // Simple client-side hashing to match the stored hash
+    const encoder = new TextEncoder()
+    const data = encoder.encode(password)
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
 
-    if (normalized !== ADMIN_EMAIL) {
+    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
       setError('This email is not authorized for admin access.')
       return
     }
-    if (password !== ADMIN_PASSWORD) {
+    if (hashHex !== ADMIN_PASSWORD_HASH) {
       setError('Incorrect password.')
       return
     }
 
     setLoading(true)
-    sessionStorage.setItem('focus_admin_session', JSON.stringify({ email: normalized, name: 'Admin' }))
+    sessionStorage.setItem('focus_admin_session', JSON.stringify({ email: ADMIN_EMAIL, name: 'Admin' }))
     setTimeout(() => onAuth(), 300)
   }
 
