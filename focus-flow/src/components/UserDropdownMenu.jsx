@@ -106,7 +106,7 @@ export default function UserDropdownMenu({
       {/* Dropdown Panel */}
       <div 
         ref={dropdownRef}
-        className="fixed top-16 right-4 z-50 w-[300px] animate-slide-in"
+        className="fixed top-16 right-4 left-4 sm:left-auto z-50 w-[calc(100vw-32px)] sm:w-[300px] animate-slide-in"
         role="menu"
         aria-label="Account menu"
       >
