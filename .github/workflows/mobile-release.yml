@@ -99,6 +99,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Ensure Android SDK platform + licenses
+        run: |
+          # The GitHub image ships an older Android SDK; install the platform
+          # this project compiles against (37) and accept all licenses.
+          if ! ls "$ANDROID_HOME/platforms/android-37" >/dev/null 2>&1; then
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/bin:$PATH"
+            yes | sdkmanager "platforms;android-37"
+          fi
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          ls "$ANDROID_HOME/platforms/"
+
       - name: Restore signing keystore
         env:
           KEYS_B64: ${{ secrets.ANDROID_KEYSTORE_FILE_BASE64 }}

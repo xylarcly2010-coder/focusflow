@@ -134,15 +134,18 @@ jobs:
 
       - name: Deploy Edge Functions
         run: |
-          supabase functions deploy api --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
+          # Supabase CLI v3: --project-ref was removed; target the project with --remote=<ref>.
+          # --use-api bundles server-side (no Docker needed on the runner); --yes confirms
+          # the hosted mutation (agent/CI runs cannot answer interactive prompts).
+          supabase functions deploy api --remote=${{ secrets.SUPABASE_PROJECT_REF }} --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
 
       - name: Set Edge Function secrets
         run: |
-          supabase secrets set --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} \
-            CORS_ORIGIN="${{ secrets.FRONTEND_URL }}"
+          supabase secrets set CORS_ORIGIN="${{ secrets.FRONTEND_URL }}" \
+            --remote=${{ secrets.SUPABASE_PROJECT_REF }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
