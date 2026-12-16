@@ -197,45 +197,13 @@ jobs:
           ls -lh out/
 
       - name: Attach release binaries to GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.web.outputs.version }}
-        run: |
-          REPO="${{ github.repository }}"
-          TAG="v${VERSION}"
-
-          echo "Getting release ${TAG}..."
-          REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
-
-          if ! echo "${REL}" | grep -q '"id"'; then
-            echo "Release not found — creating..."
-            CURLECHO=$(curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "Accept: application/vnd.github+json" \
-              -d "{\"tag_name\":\"${TAG}\",\"name\":\"Focus Flow ${VERSION}\"}" \
-              "https://api.github.com/repos/${REPO}/releases")
-            echo "POST response: ${CURLECHO}"
-            sleep 5
-            REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
-          fi
-
-          if ! echo "${REL}" | grep -q '"id"'; then
-            echo "ERROR: could not get or create release for ${TAG}"
-            echo "Response: ${REL}"
-            exit 1
-          fi
-
-          RID=$(echo "${REL}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-          for f in out/FocusFlow-Android-*.apk out/FocusFlow-Android-*.aab; do
-            NAME="$(basename "${f}")"
-            echo "Uploading ${NAME} to release ${RID}..."
-            curl -sf -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
-              -F "name=${NAME}" -F "file=@${f}" \
-              "https://api.github.com/repos/${REPO}/releases/${RID}/assets"
-            echo ""
-          done
-          echo "All uploads complete."
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.web.outputs.version }}
+          name: Focus Flow ${{ needs.web.outputs.version }}
+          files: |
+            out/FocusFlow-Android-${{ needs.web.outputs.version }}.apk
+            out/FocusFlow-Android-${{ needs.web.outputs.version }}.aab
 
   ios:
     needs: web
@@ -334,47 +302,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Attach release binary to GitHub release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.web.outputs.version }}
-        run: |
-          REPO="${{ github.repository }}"
-          TAG="v${VERSION}"
-          F="FocusFlow-iOS-${VERSION}.ipa"
-          FPATH="${GITHUB_WORKSPACE}/${F}"
-
-          if [ ! -f "${FPATH}" ]; then
-            echo "ERROR: ${FPATH} does not exist"
-            ls -la "${GITHUB_WORKSPACE}/" | grep -i ipa || true
-            exit 1
-          fi
-
-          echo "Getting release ${TAG}..."
-          REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
-
-          if ! echo "${REL}" | grep -q '"id"'; then
-            echo "Release not found — creating..."
-            CURLECHO=$(curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
-              -H "Accept: application/vnd.github+json" \
-              -d "{\"tag_name\":\"${TAG}\",\"name\":\"Focus Flow ${VERSION}\"}" \
-              "https://api.github.com/repos/${REPO}/releases")
-            echo "POST response: ${CURLECHO}"
-            sleep 5
-            REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
-          fi
-
-          if ! echo "${REL}" | grep -q '"id"'; then
-            echo "ERROR: could not get or create release for ${TAG}"
-            echo "Response: ${REL}"
-            exit 1
-          fi
-
-          RID=$(echo "${REL}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-          echo "Uploading ${F} to release ${RID}..."
-          curl -sf -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
-            -F "name=${F}" -F "file=@${FPATH}" \
-            "https://api.github.com/repos/${REPO}/releases/${RID}/assets"
-          echo ""
-          echo "Upload complete."
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.web.outputs.version }}
+          name: Focus Flow ${{ needs.web.outputs.version }}
+          files: |
+            FocusFlow-iOS-${{ needs.web.outputs.version }}.ipa
