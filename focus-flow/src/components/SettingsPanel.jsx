@@ -3,17 +3,17 @@ import { Monitor, Check, Palette, Smartphone, Download } from 'lucide-react'
 import InstallButton from './InstallButton'
 
 // Desktop installer download links (GitHub Releases — permanent URLs).
-const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Setup-1.0.0.exe'
+const WINDOWS_EXE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-Setup-1.0.9.exe'
 const RELEASES_PAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/latest'
 // Native installers for every desktop platform, built by GitHub Actions
-// (.github/workflows/desktop-release.yml) and attached to the v1.0.0 release.
-const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-arm64.dmg'
-const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0-x64.dmg'
-const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-1.0.0.AppImage'
+// (.github/workflows/desktop-release.yml) and attached to the v1.0.9 release.
+const MAC_DMG_ARM64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-1.0.9-arm64.dmg'
+const MAC_DMG_X64_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-1.0.9-x64.dmg'
+const LINUX_APPIMAGE_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-1.0.9.AppImage'
 // Mobile app download links (GitHub Releases — permanent URLs).
-const ANDROID_APK_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.apk'
-const ANDROID_AAB_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-Android-1.0.0.aab'
-const IOS_IPA_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.0/FocusFlow-iOS-1.0.0.ipa'
+const ANDROID_APK_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-Android-1.0.9.apk'
+const ANDROID_AAB_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-Android-1.0.9.aab'
+const IOS_IPA_URL = 'https://github.com/xylarcly2010-coder/focusflow/releases/download/v1.0.9/FocusFlow-iOS-1.0.9.ipa'
 
 // Rough platform detection so each visitor sees the right install option.
 const platform = (() => {
@@ -54,7 +54,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
   const isDark = darkMode ?? false
 
   // Desktop auto-update state (electron-updater, exposed by preload.js).
-  const [appVersion, setAppVersion] = useState('1.0.0')
+  const [appVersion, setAppVersion] = useState('1.0.9')
   const [updateState, setUpdateState] = useState('idle') // idle|checking|downloading|ready|uptodate|error
   const [updatePercent, setUpdatePercent] = useState(0)
   const [updateError, setUpdateError] = useState('')
@@ -269,7 +269,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for Windows</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · 78 MB · Windows 10/11 (64-bit)</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.9 · 78 MB · Windows 10/11 (64-bit)</p>
                       </div>
                       <a
                         href={WINDOWS_EXE_URL}
@@ -293,7 +293,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for macOS</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · Apple Silicon &amp; Intel · 96 MB</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.9 · Apple Silicon &amp; Intel · 96 MB</p>
                       </div>
                       <div className="flex flex-col gap-2 shrink-0">
                         <a
@@ -328,7 +328,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for Linux</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · AppImage · 64-bit</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.9 · AppImage · 64-bit</p>
                       </div>
                       <a
                         href={LINUX_APPIMAGE_URL}
@@ -351,7 +351,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for Android</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · APK · 50 MB</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.9 · APK · 50 MB</p>
                       </div>
                       <div className="flex flex-col gap-2 shrink-0">
                         <a href={ANDROID_APK_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
@@ -375,7 +375,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for iOS</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · IPA · 55 MB</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.9 · IPA · 55 MB</p>
                       </div>
                       <a href={IOS_IPA_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
                         <Download size={16} />
@@ -422,7 +422,7 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
           </section>
 
           <section className="pt-4 border-t border-white/10 text-center">
-            <p className="text-xs opacity-40 italic block">Focus Flow v1.0.0 — Your minimalist companion</p>
+            <p className="text-xs opacity-40 italic block">Focus Flow v1.0.9 — Your minimalist companion</p>
           </section>
         </div>
       </div>
