@@ -134,10 +134,31 @@ jobs:
 
       - name: Deploy Edge Functions
         run: |
-          # Supabase CLI v3: --project-ref was removed; target the project with --remote=<ref>.
-          # --use-api bundles server-side (no Docker needed on the runner); --yes confirms
-          # the hosted mutation (agent/CI runs cannot answer interactive prompts).
-          supabase functions deploy api --remote=${{ secrets.SUPABASE_PROJECT_REF }} --use-api --yes
+          echo "=== Supabase CLI version ==="
+          supabase --version 2>&1 || true
+          echo "=== Functions deploy help ==="
+          supabase functions deploy --help 2>&1 || true
+          echo "=== Project ref: $SUPABASE_PROJECT_REF ==="
+          echo "=== Deploying ==="
+          set -o pipefail
+          supabase functions deploy api --remote="${SUPABASE_PROJECT_REF}" --use-api --yes 2>&1 | tee /tmp/supabase-deploy.log
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Deploy Edge Functions diagnostics
+        if: failure()
+        run: |
+          echo "### Supabase deploy diagnostics" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "CLI version: $(supabase --version 2>&1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Project ref: $SUPABASE_PROJECT_REF" >> "$GITHUB_STEP_SUMMARY"
+          echo "Has access token: $([ -n \"${SUPABASE_ACCESS_TOKEN:-}\" ] && echo yes || echo NO)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Last 30 lines of deploy log:" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -30 /tmp/supabase-deploy.log 2>/dev/null || echo "(log not found)"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
