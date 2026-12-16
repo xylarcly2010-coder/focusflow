@@ -101,14 +101,41 @@ jobs:
 
       - name: Ensure Android SDK platform + licenses
         run: |
-          # The GitHub image ships an older Android SDK; install the platform
-          # this project compiles against (37) and accept all licenses.
-          if ! ls "$ANDROID_HOME/platforms/android-37" >/dev/null 2>&1; then
-            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/bin:$PATH"
-            yes | sdkmanager "platforms;android-37"
+          # Locate sdkmanager — its path varies by runner image (versioned dir).
+          SDKMGR=""
+          for d in "$ANDROID_HOME/cmdline-tools"/*/bin; do
+            if [ -x "$d/sdkmanager" ]; then
+              SDKMGR="$d/sdkmanager"
+              break
+            fi
+          done
+          if [ -z "$SDKMGR" ]; then
+            echo "ERROR: sdkmanager not found under $ANDROID_HOME/cmdline-tools"
+            echo "Directory listing:"
+            ls -laR "$ANDROID_HOME/cmdline-tools" 2>/dev/null || echo "(cmdline-tools missing)"
+            echo "ANDROID_HOME contents:"
+            ls -la "$ANDROID_HOME" 2>/dev/null || true
+            exit 1
           fi
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          ls "$ANDROID_HOME/platforms/"
+          echo "using sdkmanager: $SDKMGR"
+
+          # Accept all licenses (idempotent).
+          yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+
+          # Install the platform this project compiles against (37) if missing.
+          if ! ls "$ANDROID_HOME/platforms/android-37" >/dev/null 2>&1; then
+            echo "Installing platforms;android-37 ..."
+            if ! yes | "$SDKMGR" "platforms;android-37"; then
+              echo "ERROR: failed to install platforms;android-37"
+              "$SDKMGR" --list_installed
+              exit 1
+            fi
+          fi
+
+          echo "Installed SDK platforms:"
+          ls "$ANDROID_HOME/platforms/" 2>/dev/null || true
+          echo "Installed build-tools:"
+          ls "$ANDROID_HOME/build-tools/" 2>/dev/null || true
 
       - name: Restore signing keystore
         env:
@@ -142,14 +169,15 @@ jobs:
             echo ""
             echo "| Item | Value |"
             echo "|---|---|"
-            echo "| ANDROID_HOME | \${ANDROID_HOME:-unset} |"
+            echo "| ANDROID_HOME | ${ANDROID_HOME:-unset} |"
             echo "| platforms  | $(ls "$ANDROID_HOME/platforms" 2>/dev/null | tr '\n' ' ' || echo none) |"
             echo "| build-tools| $(ls "$ANDROID_HOME/build-tools" 2>/dev/null | tr '\n' ' ' || echo none) |"
+            echo "| cmdline-tools | $(ls "$ANDROID_HOME/cmdline-tools" 2>/dev/null | tr '\n' ' ' || echo none) |"
             echo "| java       | $(java -version 2>&1 | head -1) |"
             echo ""
-            echo "Last 100 lines of gradle output:"
+            echo "Last 100 lines of gradle output (if build was reached):"
             echo '```'
-            tail -n 100 /tmp/gradle-build.log 2>/dev/null || echo "(no log file)"
+            tail -n 100 /tmp/gradle-build.log 2>/dev/null || echo "(gradle build never ran — SDK setup or earlier step failed)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -235,19 +263,29 @@ jobs:
           # macOS runners are reused across runs; /tmp may hold leftovers.
           rm -rf /tmp/payload
           mkdir -p /tmp/payload/Payload
-          # Locate the archived .app (name can differ from scheme name).
-          APP="$(find /tmp/FocusFlow.xcarchive/Products/Apps -maxdepth 1 -name '*.app' -print -quit)"
+
+          # Diagnose archive structure before packaging.
+          echo "=== /tmp listing ==="
+          ls -la /tmp/ | grep -i 'focus\|xcarchive' || true
+          echo "=== Archive directory tree (depth 4) ==="
+          find /tmp/FocusFlow.xcarchive -maxdepth 4 -type d 2>/dev/null | head -30 || echo "(archive not found)"
+
+          # Locate the .app anywhere in the archive (name can differ from scheme).
+          APP="$(find /tmp/FocusFlow.xcarchive -maxdepth 6 -type d -name '*.app' -print -quit 2>/dev/null)"
           if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then
-            echo "No .app found in /tmp/FocusFlow.xcarchive/Products/Apps:"
-            ls -la /tmp/FocusFlow.xcarchive/Products/Apps || true
+            echo "ERROR: No .app directory found inside /tmp/FocusFlow.xcarchive"
+            echo "Full archive contents:"
+            find /tmp/FocusFlow.xcarchive 2>/dev/null | head -50 || echo "(archive missing)"
+            echo "xcodebuild log tail:"
+            tail -n 30 /tmp/xcodebuild.log 2>/dev/null || true
             exit 1
           fi
-          echo "packaging ${APP}"
+          echo "Found app: ${APP}"
           cp -R "${APP}" /tmp/payload/Payload/
           cd /tmp/payload
           zip -qr "FocusFlow-iOS-${V}.ipa" Payload
           mv "FocusFlow-iOS-${V}.ipa" "$GITHUB_WORKSPACE/"
-          ls -lh "FocusFlow-iOS-${V}.ipa"
+          ls -lh "$GITHUB_WORKSPACE/FocusFlow-iOS-${V}.ipa"
 
       - name: iOS diagnostics (public summary)
         if: always()
@@ -258,16 +296,18 @@ jobs:
             echo "| Item | Value |"
             echo "|---|---|"
             echo "| xcodebuild | $(xcodebuild -version 2>&1 | head -1) |"
-            echo "| sdk        | $(xcodebuild -showsdks 2>/dev/null | grep 'iphoneos' | head -1) |"
+            echo "| iphoneos sdk | $(xcodebuild -showsdks 2>/dev/null | grep 'iphoneos' | head -1) |"
+            echo "| archive exists | $([ -d /tmp/FocusFlow.xcarchive ] && echo yes || echo no) |"
+            echo "| .app found | $(find /tmp/FocusFlow.xcarchive -maxdepth 6 -type d -name '*.app' -print -quit 2>/dev/null || echo none) |"
             echo ""
-            echo "xcarchive contents:"
+            echo "Archive directory structure:"
             echo '```'
-            ls -la /tmp/FocusFlow.xcarchive/Products/Apps 2>/dev/null || echo "(no archive)"
+            find /tmp/FocusFlow.xcarchive -maxdepth 4 -type d 2>/dev/null | head -20 || echo "(archive missing)"
             echo '```'
             echo ""
-            echo "Last 80 lines of xcodebuild output:"
+            echo "Last 50 lines of xcodebuild output:"
             echo '```'
-            tail -n 80 /tmp/xcodebuild.log 2>/dev/null || echo "(no log)"
+            tail -n 50 /tmp/xcodebuild.log 2>/dev/null || echo "(no xcodebuild log)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
