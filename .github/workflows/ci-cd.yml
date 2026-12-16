@@ -127,10 +127,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
+      - name: Install Supabase CLI
+        # Direct binary download (pinned version). supabase/setup-cli@v1 with
+        # version: latest calls the GitHub API to resolve the newest release and
+        # can fail with "rate limit exceeded". Asset download URLs are not
+        # API-rate-limited. CLI 3.6.0 supports --remote=<ref> / --use-api / --yes.
+        run: |
+          SVER=3.6.0
+          curl -fsSL "https://github.com/supabase/cli/releases/download/v${SVER}/supabase_${SVER}_linux_amd64.tar.gz" -o /tmp/supabase-cli.tar.gz
+          mkdir -p "$HOME/bin"
+          tar xzf /tmp/supabase-cli.tar.gz -C "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/supabase" --version
 
       - name: Deploy Edge Functions
         run: |
