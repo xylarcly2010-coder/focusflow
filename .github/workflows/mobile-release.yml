@@ -199,8 +199,18 @@ jobs:
       - name: Package IPA
         run: |
           V="${{ needs.web.outputs.version }}"
-          mkdir /tmp/payload/Payload
-          cp -R "/tmp/FocusFlow.xcarchive/Products/Apps/App.app" /tmp/payload/Payload/
+          # macOS runners are reused across runs; /tmp may hold leftovers.
+          rm -rf /tmp/payload
+          mkdir -p /tmp/payload/Payload
+          # Locate the archived .app (name can differ from scheme name).
+          APP="$(find /tmp/FocusFlow.xcarchive/Products/Apps -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then
+            echo "No .app found in /tmp/FocusFlow.xcarchive/Products/Apps:"
+            ls -la /tmp/FocusFlow.xcarchive/Products/Apps || true
+            exit 1
+          fi
+          echo "packaging ${APP}"
+          cp -R "${APP}" /tmp/payload/Payload/
           cd /tmp/payload
           zip -qr "FocusFlow-iOS-${V}.ipa" Payload
           mv "FocusFlow-iOS-${V}.ipa" "$GITHUB_WORKSPACE/"
