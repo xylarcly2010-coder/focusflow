@@ -101,7 +101,23 @@ jobs:
 
       - name: Ensure Android SDK platform + licenses
         run: |
-          # Locate sdkmanager — its path varies by runner image (versioned dir).
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          echo "Available platforms: $(ls "$ANDROID_HOME/platforms" 2>/dev/null || echo none)"
+          echo "Available build-tools: $(ls "$ANDROID_HOME/build-tools" 2>/dev/null || echo none)"
+
+          # Pre-accept SDK licenses by writing the license files.
+          # This lets Gradle auto-download missing SDK components without prompting.
+          mkdir -p "$ANDROID_HOME/licenses"
+          for hash in "248d5a695b72efa927ea2d5ea067d3ca75edaa37" \
+                      "8933bad161af4178a1125bc6d3c3dddb2296ae09" \
+                      "589f1370420efa86a607f920baef3282c51516bb" \
+                      "233b038e9d7df8d1c8abacb1f768151ace0d3a2a" \
+                      "84810502a2a3b23c49ad61655130bb115b64c77e"; do
+            echo "$hash" >> "$ANDROID_HOME/licenses/android-sdk-license"
+            echo "$hash" >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          done
+
+          # Try sdkmanager to install the platform (non-fatal — Gradle can auto-download).
           SDKMGR=""
           for d in "$ANDROID_HOME/cmdline-tools"/*/bin; do
             if [ -x "$d/sdkmanager" ]; then
@@ -109,33 +125,22 @@ jobs:
               break
             fi
           done
-          if [ -z "$SDKMGR" ]; then
-            echo "ERROR: sdkmanager not found under $ANDROID_HOME/cmdline-tools"
-            echo "Directory listing:"
-            ls -laR "$ANDROID_HOME/cmdline-tools" 2>/dev/null || echo "(cmdline-tools missing)"
-            echo "ANDROID_HOME contents:"
-            ls -la "$ANDROID_HOME" 2>/dev/null || true
-            exit 1
-          fi
-          echo "using sdkmanager: $SDKMGR"
-
-          # Accept all licenses (idempotent).
-          yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
-
-          # Install the platform this project compiles against (37) if missing.
-          if ! ls "$ANDROID_HOME/platforms/android-37" >/dev/null 2>&1; then
-            echo "Installing platforms;android-37 ..."
-            if ! yes | "$SDKMGR" "platforms;android-37"; then
-              echo "ERROR: failed to install platforms;android-37"
-              "$SDKMGR" --list_installed
-              exit 1
+          if [ -n "$SDKMGR" ]; then
+            echo "Found sdkmanager: $SDKMGR"
+            yes | "$SDKMGR" --licenses 2>&1 || true
+            if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+              echo "Installing platforms;android-37 ..."
+              if ! yes | "$SDKMGR" "platforms;android-37" 2>&1; then
+                echo "WARNING: sdkmanager install failed; Gradle will auto-download the platform"
+              fi
             fi
+          else
+            echo "sdkmanager not found under $ANDROID_HOME/cmdline-tools"
+            echo "cmdline-tools listing: $(ls -la "$ANDROID_HOME/cmdline-tools" 2>/dev/null || echo '(directory missing)')"
+            echo "Relying on Gradle auto-download for missing SDK components"
           fi
 
-          echo "Installed SDK platforms:"
-          ls "$ANDROID_HOME/platforms/" 2>/dev/null || true
-          echo "Installed build-tools:"
-          ls "$ANDROID_HOME/build-tools/" 2>/dev/null || true
+          echo "Final platforms: $(ls "$ANDROID_HOME/platforms" 2>/dev/null || echo none)"
 
       - name: Restore signing keystore
         env:
@@ -196,24 +201,39 @@ jobs:
         run: |
           REPO="${{ github.repository }}"
           TAG="v${VERSION}"
+
+          echo "Getting release ${TAG}..."
           REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
+
           if ! echo "${REL}" | grep -q '"id"'; then
-            curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
+            echo "Release not found — creating..."
+            CURLECHO=$(curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
               -H "Accept: application/vnd.github+json" \
               -d "{\"tag_name\":\"${TAG}\",\"name\":\"Focus Flow ${VERSION}\"}" \
-              "https://api.github.com/repos/${REPO}/releases" > /dev/null
+              "https://api.github.com/repos/${REPO}/releases")
+            echo "POST response: ${CURLECHO}"
+            sleep 5
             REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
           fi
+
+          if ! echo "${REL}" | grep -q '"id"'; then
+            echo "ERROR: could not get or create release for ${TAG}"
+            echo "Response: ${REL}"
+            exit 1
+          fi
+
           RID=$(echo "${REL}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
           for f in out/FocusFlow-Android-*.apk out/FocusFlow-Android-*.aab; do
             NAME="$(basename "${f}")"
-            echo "uploading ${NAME}"
-            curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
+            echo "Uploading ${NAME} to release ${RID}..."
+            curl -sf -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
               -F "name=${NAME}" -F "file=@${f}" \
-              "https://api.github.com/repos/${REPO}/releases/${RID}/assets" > /dev/null
+              "https://api.github.com/repos/${REPO}/releases/${RID}/assets"
+            echo ""
           done
+          echo "All uploads complete."
 
   ios:
     needs: web
@@ -318,19 +338,41 @@ jobs:
         run: |
           REPO="${{ github.repository }}"
           TAG="v${VERSION}"
+          F="FocusFlow-iOS-${VERSION}.ipa"
+          FPATH="${GITHUB_WORKSPACE}/${F}"
+
+          if [ ! -f "${FPATH}" ]; then
+            echo "ERROR: ${FPATH} does not exist"
+            ls -la "${GITHUB_WORKSPACE}/" | grep -i ipa || true
+            exit 1
+          fi
+
+          echo "Getting release ${TAG}..."
           REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
+
           if ! echo "${REL}" | grep -q '"id"'; then
-            curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
+            echo "Release not found — creating..."
+            CURLECHO=$(curl -s -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
               -H "Accept: application/vnd.github+json" \
               -d "{\"tag_name\":\"${TAG}\",\"name\":\"Focus Flow ${VERSION}\"}" \
-              "https://api.github.com/repos/${REPO}/releases" > /dev/null
+              "https://api.github.com/repos/${REPO}/releases")
+            echo "POST response: ${CURLECHO}"
+            sleep 5
             REL=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${REPO}/releases/tags/${TAG}")
           fi
+
+          if ! echo "${REL}" | grep -q '"id"'; then
+            echo "ERROR: could not get or create release for ${TAG}"
+            echo "Response: ${REL}"
+            exit 1
+          fi
+
           RID=$(echo "${REL}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-          F="FocusFlow-iOS-${VERSION}.ipa"
-          echo "uploading ${F}"
-          curl -s -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
-            -F "name=${F}" -F "file=@${F}" \
-            "https://api.github.com/repos/${REPO}/releases/${RID}/assets" > /dev/null
+          echo "Uploading ${F} to release ${RID}..."
+          curl -sf -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/octet-stream" \
+            -F "name=${F}" -F "file=@${FPATH}" \
+            "https://api.github.com/repos/${REPO}/releases/${RID}/assets"
+          echo ""
+          echo "Upload complete."
