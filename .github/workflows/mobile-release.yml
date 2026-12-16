@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  releases: write
 
 jobs:
   web:
@@ -163,6 +164,8 @@ jobs:
       - name: Build APK and AAB
         working-directory: focus-flow/android
         run: |
+          # gradlew may lose its exec bit on some checkouts
+          chmod +x ./gradlew
           set -o pipefail
           ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease 2>&1 | tee /tmp/gradle-build.log
 
