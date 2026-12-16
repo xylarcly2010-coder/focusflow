@@ -375,11 +375,11 @@ export default function SettingsPanel({ onThemeChange, onDarkToggle, darkMode })
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-sm font-semibold">Focus Flow for iOS</p>
-                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · ipa · 55 MB</p>
+                        <p className="text-xs text-white/60 mt-0.5">v1.0.0 · IPA · 55 MB</p>
                       </div>
                       <a href={IOS_IPA_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 sm:px-5 py-3 rounded-full font-semibold text-white text-sm bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-500/30 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 active:scale-95 whitespace-nowrap">
                         <Download size={16} />
-                        <span>Download ipa</span>
+                        <span>Download IPA</span>
                       </a>
                     </div>
                     <p className="text-[11px] text-white/40 mt-2.5">
